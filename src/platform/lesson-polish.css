@@ -1,0 +1,90 @@
+/* Size and spacing pass (2026-11-29): easier to read and tap, same layout,
+   same colours, and the map keeps its room. */
+
+/* ---- the map's bottom dock: bigger icons and text, wider tap areas,
+   less empty padding inside, about the same height ---- */
+@media (min-width: 851px) {
+  .map-shell .floating-learning-dock {
+    gap: 6px;
+    padding: 5px;
+  }
+  .map-shell .floating-learning-dock > button,
+  .map-shell .floating-learning-dock button {
+    min-height: 44px;
+    padding: 2px 12px;
+    gap: 7px;
+    font-size: 14.5px;
+    font-weight: 800;
+  }
+  .map-shell .floating-learning-dock button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .map-shell .floating-learning-dock .atlas-robot,
+  .map-shell .floating-learning-dock button .atlas-robot svg {
+    width: 30px;
+    height: 30px;
+  }
+  .map-shell .floating-learning-dock button small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 850px) {
+  .map-shell .floating-learning-dock button {
+    padding: 4px 2px;
+    font-size: 13.5px;
+  }
+  .map-shell .floating-learning-dock button svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* ---- «أسئلة الدرس»: the question, its answers, the feedback and the
+   buttons spread over the window; the buttons keep their place at the
+   bottom from one question to the next and when feedback appears ---- */
+.map-shell .learning-drawer-body:has(> .question-progress) {
+  display: flex;
+  flex-direction: column;
+}
+.map-shell .learning-drawer-body:has(> .question-progress) > form.p-question {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.map-shell .learning-drawer-body:has(> .question-progress) > form.p-question > h3 {
+  margin: 4px 0 2px;
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.6;
+}
+.map-shell .learning-drawer-body:has(> .question-progress) .question-options {
+  gap: 12px;
+}
+.map-shell .learning-drawer-body:has(> .question-progress) .question-options button {
+  min-height: 62px;
+  font-size: clamp(16px, 1.3vw, 18px);
+}
+.map-shell .learning-drawer-body:has(> .question-progress) > form.p-question > .p-actions {
+  margin-top: auto;
+}
+.map-shell .learning-drawer-body:has(> .question-progress) > .p-actions {
+  margin-top: 10px;
+}
+@media (max-height: 700px) {
+  .map-shell .learning-drawer-body:has(> .question-progress) .question-options button {
+    min-height: 50px;
+  }
+}
+.map-shell .learning-drawer:has(.learning-drawer-body > .question-progress) {
+  display: flex;
+  flex-direction: column;
+}
+.map-shell .learning-drawer-body:has(> .question-progress) {
+  flex: 1;
+  min-height: 0;
+}
+.map-shell .learning-drawer-body:has(> .question-progress) > form.p-question > h3 {
+  max-width: none;
+}

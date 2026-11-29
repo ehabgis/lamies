@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { X, BookOpen, MapPin, Compass, Ruler, ChatText, PaperPlaneRight, ArrowRight } from "phosphor-react";
+import { X, BookOpen, MapPin, Compass, Ruler, ChatText, PaperPlaneRight, ArrowRight, SpeakerHigh, CheckCircle, XCircle, Lightbulb, Play } from "phosphor-react";
+import * as narrator from "./narrator";
 import RobotGuide from "../components/Map/RobotGuide";
 import { api } from "./api";
 import { helpHeaders } from "./QuestionHelp";
@@ -57,7 +58,7 @@ function direction(p) {
 }
 // `seeing`: ready questions about what is on the map now (e.g. Toshka's
 // fields), each with its answer and an optional map action.
-export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewReady, resources, resource, location, kindName, keyOpen, seeing = [], onSeeing, onFocusSite, onOpenKey, onMeasure, onClose }) {
+export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewReady, resources, resource, location, kindName, keyOpen, seeing = [], onSeeing, onFocusSite, onOpenKey, onMeasure, onDirection = () => {}, onClose }) {
   const [view, setView] = useState("menu");
   const [said, setSaid] = useState([]);
   const [waiting, setWaiting] = useState(null); // help waiting for a symbol from the key
@@ -145,6 +146,8 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
   const places = [CAIRO, ...sites];
   const [from, setFrom] = useState("cairo");
   const [to, setTo] = useState(location?.id || resource?.locations?.[0]?.id || sites[0]?.id || "");
+  const [dirFrom, setDirFrom] = useState("");
+  const [dirTo, setDirTo] = useState("");
   const closeRef = useRef(null);
   const end = useRef(null);
   const say = (text) => setSaid((s) => [...s, text]);
@@ -154,7 +157,7 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [said.length, view, chat.length, thinking]);
-  useEffect(() => () => onMeasure(null), []);
+  useEffect(() => () => (onMeasure(null), onDirection(null)), []);
 
   const explain = (r) =>
     say(
@@ -187,6 +190,7 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
     setSaid([]);
     setWaiting(null);
     if (id !== "measure") onMeasure(null);
+    if (id !== "direction") onDirection(null);
     if (id === "symbol") {
       if (resource) say(`تحب أشرح لك رمز ${resource.label}، ولا تختار رمزًا تاني؟`);
       else {
@@ -197,13 +201,8 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
     }
     if (id === "find") say("اكتب اسم المكان أو اختاره من القائمة، وأنا أوريهولك على الخريطة.");
     if (id === "direction") {
-      say("في خريطتنا الشمال لفوق، والجنوب لتحت، والشرق ناحية اليمين، والغرب ناحية الشمال (اليسار).");
-      if (resource) tellDirection(resource, location);
-      else {
-        say("اختار مكان من مفتاح الخريطة، وأنا أقولك اتجاهه من القاهرة.");
-        setWaiting("direction");
-        onOpenKey();
-      }
+      setDirFrom("");
+      setDirTo("");
     }
     if (id === "measure") {
       say("اختار المكانين، واضغط «قيس المسافة». هرسم خط مستقيم بينهما على الخريطة وأقولك طوله تقريبًا.");
@@ -287,7 +286,7 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
           </>
         ) : (
           <>
-            <button type="button" className="mt-back" onClick={() => (setView("menu"), onMeasure(null), setWaiting(null))}>
+            <button type="button" className="mt-back" onClick={() => (setView("menu"), onMeasure(null), onDirection(null), setWaiting(null))}>
               <ArrowRight size={16} aria-hidden="true" /> كل المساعدات
             </button>
             {view === "chat" && (
@@ -301,7 +300,7 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
                 {thinking && <p className="mt-say is-thinking">المعلم بيفكّر…</p>}
               </div>
             )}
-            <div className="mt-chat" aria-live="polite">
+            <div className="mt-chat" aria-live="polite" hidden={view === "direction"}>
               {said.map((t, i) => (
                 <p key={i} className={`mt-say ${view === "seeing" && i === 0 ? "is-me" : ""}`}>
                   {t}
@@ -350,6 +349,21 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
                 </ul>
               </div>
             )}
+            {view === "direction" && (
+              <DirectionHelp
+                places={places}
+                from={dirFrom}
+                to={dirTo}
+                setFrom={setDirFrom}
+                setTo={setDirTo}
+                onDirection={onDirection}
+                onEnd={() => {
+                  play("select");
+                  onDirection(null);
+                  setView("menu");
+                }}
+              />
+            )}
             {view === "measure" && (
               <div className="mt-measure">
                 <label>
@@ -382,7 +396,7 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
         )}
       </div>
 
-      {canAsk && (
+      {canAsk && view !== "direction" && (
         <label className="mt-consent">
           <input
             type="checkbox"
@@ -394,6 +408,7 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
         </label>
       )}
       <form
+        hidden={view === "direction"}
         className="mt-type"
         onSubmit={(e) => {
           e.preventDefault();
@@ -451,4 +466,270 @@ export function MeasureLine({ map, a, b, km: length }) {
     return () => map.removeLayer(group);
   }, [map, a.id, b.id]);
   return null;
+}
+
+// ---------------------------------------------------------------- direction
+// «تحديد الاتجاه»: two places from the lesson map, the direction from the
+// first to the second worked out from their real coordinates (initial
+// bearing, eight compass points), shown on the map, then a short try with the
+// way back. Nothing here is graded or saved.
+export const DIRECTIONS = ["شمال", "شمال شرق", "شرق", "جنوب شرق", "جنوب", "جنوب غرب", "غرب", "شمال غرب"];
+export function bearing(a, b) {
+  const r = (d) => (d * Math.PI) / 180;
+  const y = Math.sin(r(b.lng - a.lng)) * Math.cos(r(b.lat));
+  const x = Math.cos(r(a.lat)) * Math.sin(r(b.lat)) - Math.sin(r(a.lat)) * Math.cos(r(b.lat)) * Math.cos(r(b.lng - a.lng));
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+export const sectorOf = (a, b) => Math.round(bearing(a, b) / 45) % 8;
+const STEPS = ["اختر المكانين", "حدد الاتجاه", "شاهد على الخريطة", "جرّب بنفسك"];
+
+function DirectionHelp({ places, from, to, setFrom, setTo, onDirection, onEnd }) {
+  const [stage, setStage] = useState("pick"); // pick → shown → quiz
+  const [answer, setAnswer] = useState(null);
+  const a = places.find((p) => p.id === from);
+  const b = places.find((p) => p.id === to);
+  const ready = a && b && a.id !== b.id;
+  const sector = ready ? sectorOf(a, b) : 0;
+  const back = (sector + 4) % 8;
+  const options = ready
+    ? (() => {
+        const list = [back, sector, (back + 6) % 8];
+        const turn = (a.id.length + b.id.length) % 3; // a fixed, pair-dependent order
+        return [...list.slice(turn), ...list.slice(0, turn)];
+      })()
+    : [];
+  const step = stage === "quiz" ? 3 : stage === "shown" ? 2 : ready ? 1 : 0;
+
+  // The two places glow on the map as soon as both are chosen.
+  useEffect(() => {
+    setStage("pick");
+    setAnswer(null);
+    onDirection(ready ? { a, b, mode: "picked", sector } : null);
+  }, [from, to]);
+
+  const explain = ready ? `تقع ${b.name} ${DIRECTIONS[sector]} ${a.name}. لاحظ اتجاه السهم على الخريطة.` : "";
+  const show = () => {
+    play("select");
+    setStage("shown");
+    onDirection({ a, b, mode: "arrow", sector });
+  };
+  const tryIt = () => {
+    play("select");
+    narrator.stop();
+    setAnswer(null);
+    setStage("quiz");
+    onDirection({ a, b, mode: "quiz", sector });
+  };
+  const pick = (s) => {
+    setAnswer(s);
+    if (s === back) {
+      play("correct");
+      onDirection({ a: b, b: a, mode: "arrow", sector: back, quiet: true });
+    } else play("wrong");
+  };
+  const again = () => {
+    play("select");
+    setFrom("");
+    setTo("");
+  };
+
+  return (
+    <section className="mt-dir" aria-labelledby="mt-dir-title">
+      <h3 id="mt-dir-title">
+        <Compass size={22} weight="duotone" aria-hidden="true" /> تحديد الاتجاه
+      </h3>
+      <ol className="mt-dir-steps" aria-label="الخطوات">
+        {STEPS.map((t, i) => (
+          <li key={t} className={i === step ? "is-on" : i < step ? "is-past" : ""} aria-current={i === step ? "step" : undefined}>
+            <b>{i + 1}</b> {t}
+          </li>
+        ))}
+      </ol>
+
+      {stage === "pick" && (
+        <>
+          <p className="mt-dir-note">{ready ? "تم اختيار المكانين. اضغط على الزر لتحديد الاتجاه بينهما." : "اختر نقطتي البداية والنهاية لتتعرف على الاتجاه بينهما."}</p>
+          <label className="mt-dir-field">
+            <span>من</span>
+            <select value={from} onChange={(e) => setFrom(e.target.value)}>
+              <option value="">اختر نقطة البداية…</option>
+              {places.map((p) => (
+                <option key={p.id} value={p.id} disabled={p.id === to}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="mt-dir-field">
+            <span>إلى</span>
+            <select value={to} onChange={(e) => setTo(e.target.value)}>
+              <option value="">اختر نقطة النهاية…</option>
+              {places.map((p) => (
+                <option key={p.id} value={p.id} disabled={p.id === from}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="mt-main" disabled={!ready} onClick={show}>
+            <Compass size={20} aria-hidden="true" /> حدد الاتجاه
+          </button>
+          <p className="mt-dir-tip">
+            <Lightbulb size={18} weight="fill" aria-hidden="true" /> مثال: من القاهرة إلى الواحات البحرية.
+          </p>
+        </>
+      )}
+
+      {stage === "shown" && (
+        <>
+          <p className="mt-dir-badge">
+            الاتجاه: <b>{DIRECTIONS[sector]}</b>
+          </p>
+          <p className="mt-dir-say">{explain}</p>
+          <div className="mt-dir-row">
+            <button type="button" className="mt-soft" onClick={() => narrator.speak(explain)}>
+              <SpeakerHigh size={20} aria-hidden="true" /> استمع
+            </button>
+            <button type="button" className="mt-main" onClick={tryIt}>
+              <Play size={18} weight="fill" aria-hidden="true" /> جرّب بنفسك
+            </button>
+          </div>
+        </>
+      )}
+
+      {stage === "quiz" && (
+        <>
+          <p className="mt-dir-say">
+            إذا كنت في {b.name} وأردت الذهاب إلى {a.name}، فما الاتجاه؟
+          </p>
+          <div className="mt-dir-options" role="group" aria-label="اختر الاتجاه">
+            {options.map((s) => {
+              const mine = answer === s;
+              const right = s === back;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  className={mine ? (right ? "is-right" : "is-wrong") : ""}
+                  aria-pressed={mine}
+                  disabled={answer === back && !mine}
+                  onClick={() => answer !== back && pick(s)}
+                >
+                  {mine && (right ? <CheckCircle size={20} weight="fill" aria-hidden="true" /> : <XCircle size={20} weight="fill" aria-hidden="true" />)}
+                  {DIRECTIONS[s]}
+                </button>
+              );
+            })}
+          </div>
+          {answer != null && (
+            <p className={`mt-dir-feedback ${answer === back ? "is-right" : "is-wrong"}`} role="status">
+              {answer === back
+                ? `أحسنت! تقع ${a.name} ${DIRECTIONS[back]} ${b.name}.`
+                : `لاحظ موقع ${a.name} بالنسبة لـ${b.name}، واستعن بالبوصلة لتحديد الاتجاه.`}
+            </p>
+          )}
+          <div className="mt-dir-row">
+            <button type="button" className="mt-soft" onClick={again}>
+              اختيار موقعين آخرين
+            </button>
+            <button type="button" className="mt-main" onClick={onEnd}>
+              إنهاء
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+// On the map: the two places glow with their names; then an arrow that moves
+// from the first to the second with the direction beside it, the other
+// symbols dimmed, and a small eight-point compass (bottom left; north is
+// always up on this map).
+export function DirectionLayer({ map, a, b, mode, sector, quiet }) {
+  useEffect(() => {
+    if (!map.getPane("teacher-direction")) {
+      map.createPane("teacher-direction");
+      map.getPane("teacher-direction").style.zIndex = "655";
+    }
+    const pane = "teacher-direction";
+    const group = L.layerGroup().addTo(map);
+    const line = [
+      [a.lat, a.lng],
+      [b.lat, b.lng],
+    ];
+    for (const p of [a, b])
+      L.circleMarker([p.lat, p.lng], { pane, radius: 11, color: "#ffe066", weight: 5, fillColor: "#1d63d8", fillOpacity: 1, interactive: false, className: "mt-dir-glow" })
+        .bindTooltip(p.name, { permanent: true, direction: "top", offset: [0, -12], className: "mt-map-label" })
+        .addTo(group);
+    if (mode === "picked")
+      L.polyline(line, { pane, color: "#ffffff", weight: 3, dashArray: "2 8", lineCap: "round", interactive: false }).addTo(group);
+    if (mode === "arrow") {
+      L.polyline(line, { pane, color: "#ffffff", weight: 8, opacity: 0.85, interactive: false }).addTo(group);
+      L.polyline(line, { pane, color: "#1d63d8", weight: 5, dashArray: "14 10", interactive: false, className: "mt-dir-run" }).addTo(group);
+      const pa = map.latLngToLayerPoint(line[0]);
+      const pb = map.latLngToLayerPoint(line[1]);
+      const deg = (Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180) / Math.PI;
+      // The head just before the end, so the place's own marker stays clear.
+      const near = [a.lat + (b.lat - a.lat) * 0.9, a.lng + (b.lng - a.lng) * 0.9];
+      L.marker(near, {
+        pane,
+        zIndexOffset: 1000,
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: "mt-dir-head",
+          html: `<span style="transform:rotate(${deg}deg)"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M2 5 L22 12 L2 19 L7 12z" fill="#1d63d8" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+        }),
+      }).addTo(group);
+      if (!quiet)
+        L.tooltip({ permanent: true, direction: "center", className: "mt-dir-label", pane })
+          .setLatLng([(a.lat + b.lat) / 2, (a.lng + b.lng) / 2])
+          .setContent(DIRECTIONS[sector])
+          .addTo(group);
+    }
+    const box = map.getContainer();
+    box.classList.toggle("mt-dir-dim", mode !== "picked");
+    map.flyToBounds(line, {
+      paddingTopLeft: [window.innerWidth <= 850 ? 40 : 210, 120],
+      paddingBottomRight: [window.innerWidth <= 850 ? 40 : 440, window.innerWidth <= 850 ? 280 : 150],
+      maxZoom: 8,
+      animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      duration: 0.8,
+    });
+    return () => {
+      map.removeLayer(group);
+      box.classList.remove("mt-dir-dim");
+    };
+  }, [map, a.id, b.id, mode, quiet]);
+  if (mode === "picked") return null;
+  const highlight = mode === "arrow" ? sector : null;
+  return <DirectionCompass highlight={highlight} />;
+}
+
+function DirectionCompass({ highlight }) {
+  return (
+    <div className="mt-compass" aria-hidden="true">
+      <svg viewBox="-60 -60 120 120">
+        {DIRECTIONS.map((d, i) => {
+          const ang = ((i * 45 - 90) * Math.PI) / 180;
+          const long = i % 2 === 0;
+          const r = long ? 34 : 24;
+          const x = Math.cos(ang) * r;
+          const y = Math.sin(ang) * r;
+          const px = Math.cos(ang + Math.PI / 2) * (long ? 7 : 5);
+          const py = Math.sin(ang + Math.PI / 2) * (long ? 7 : 5);
+          return <path key={d} d={`M${x} ${y} L${px} ${py} L${-px} ${-py}z`} className={i === highlight ? "is-on" : long ? "is-main" : ""} />;
+        })}
+        <circle r="4" fill="#fff" stroke="#0b2a5b" strokeWidth="1.5" />
+      </svg>
+      {DIRECTIONS.map((d, i) => (
+        <span key={d} className={`mt-compass-${i} ${i === highlight ? "is-on" : ""} ${i % 2 ? "is-sub" : ""}`}>
+          {d}
+        </span>
+      ))}
+    </div>
+  );
 }

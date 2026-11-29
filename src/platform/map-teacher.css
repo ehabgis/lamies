@@ -563,3 +563,342 @@
 .map-shell .mt-panel .mt-consent {
   flex: none;
 }
+
+/* ---- «تحديد الاتجاه» (2026-11-29) ---- */
+.mt-dir {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mt-dir h3 {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: #e8f1fd;
+  color: #0a4fb0;
+  font-size: 19px;
+  font-weight: 900;
+}
+.mt-dir-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mt-dir-steps li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 10px 2px 4px;
+  border: 1.5px solid #d3e2f3;
+  border-radius: 10px;
+  background: #fff;
+  color: #36506b;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+.mt-dir-steps li b {
+  position: absolute;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #9cbcf0;
+  border-radius: 50%;
+  background: #fff;
+  color: #0b2a5b;
+  font-size: 11px;
+}
+.mt-dir-steps li.is-on {
+  border-color: #0a4fb0;
+  background: #0a4fb0;
+  color: #fff;
+}
+.mt-dir-steps li.is-on b {
+  border-color: #fff;
+  background: #0a4fb0;
+  color: #fff;
+}
+.mt-dir-steps li.is-past {
+  border-color: #9cbcf0;
+  background: #eef5ff;
+}
+.mt-dir-note,
+.mt-dir-say {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #eef5ff;
+  color: #0b2a5b;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.6;
+  text-align: center;
+}
+.mt-dir-say {
+  font-size: 16px;
+}
+.mt-dir-field {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 900;
+}
+.mt-dir-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1.5px solid #c9dbee;
+  border-radius: 12px;
+  background: #fbfdff;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+}
+.mt-dir .mt-main:disabled {
+  background: #9db8dc;
+  cursor: default;
+}
+.mt-dir-tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #36506b;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.mt-dir-tip svg {
+  color: #e0a100;
+}
+.mt-dir-badge {
+  align-self: center;
+  margin: 0;
+  padding: 6px 20px;
+  border-radius: 999px;
+  background: #1d63d8;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+.mt-dir-row {
+  display: flex;
+  gap: 8px;
+}
+.mt-dir-row > * {
+  flex: 1;
+}
+.mt-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  border: 1.5px solid #c9dbee;
+  border-radius: 12px;
+  background: #fff;
+  color: #0a4fb0;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mt-dir-options {
+  display: grid;
+  gap: 6px;
+}
+.mt-dir-options button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1.5px solid #c9dbee;
+  border-radius: 12px;
+  background: #fff;
+  color: #0b2a5b;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mt-dir-options button.is-right {
+  border-color: #178a4a;
+  background: #e9f7ef;
+  color: #0f5f33;
+}
+.mt-dir-options button.is-wrong {
+  border-color: #c2410c;
+  background: #fff1e6;
+  color: #8a2c08;
+}
+.mt-dir-options button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mt-dir-feedback {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 800;
+  line-height: 1.6;
+}
+.mt-dir-feedback.is-right {
+  background: #e9f7ef;
+  color: #0f5f33;
+}
+.mt-dir-feedback.is-wrong {
+  background: #fff1e6;
+  color: #8a2c08;
+}
+
+/* on the map */
+.mt-dir-dim .esri-resource-marker,
+.mt-dir-dim .leaflet-marker-pane > .leaflet-marker-icon {
+  opacity: 0.35;
+  transition: opacity 0.3s ease;
+}
+.mt-dir-glow {
+  filter: drop-shadow(0 0 8px #ffe066);
+}
+.mt-dir-run {
+  animation: mt-dir-run 0.9s linear infinite;
+}
+@keyframes mt-dir-run {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.mt-dir-head span {
+  display: block;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}
+.leaflet-tooltip.mt-dir-label {
+  padding: 4px 16px;
+  border: 2px solid #1d63d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #0a3d91;
+  font-family: Cairo, system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 900;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+}
+.leaflet-tooltip.mt-dir-label::before {
+  display: none;
+}
+.mt-compass {
+  position: absolute;
+  z-index: 1200;
+  left: 16px;
+  bottom: 84px;
+  width: 168px;
+  height: 168px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 8px 22px rgb(11 47 87 / 0.25);
+  font-family: Cairo, system-ui, sans-serif;
+  pointer-events: none;
+}
+.mt-compass svg {
+  position: absolute;
+  inset: 34px;
+}
+.mt-compass path {
+  fill: #9fb3c9;
+}
+.mt-compass path.is-main {
+  fill: #0b2a5b;
+}
+.mt-compass path.is-on {
+  fill: #1d63d8;
+}
+.mt-compass span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #0b2a5b;
+  font-size: 12.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.mt-compass span.is-sub {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #4a6178;
+}
+.mt-compass span.is-on {
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #1d63d8;
+  color: #fff;
+}
+.mt-compass-0 { left: 50%; top: 11px; }
+.mt-compass-1 { left: 82%; top: 22%; }
+.mt-compass-2 { left: calc(100% - 16px); top: 50%; }
+.mt-compass-3 { left: 82%; top: 78%; }
+.mt-compass-4 { left: 50%; top: calc(100% - 11px); }
+.mt-compass-5 { left: 18%; top: 78%; }
+.mt-compass-6 { left: 16px; top: 50%; }
+.mt-compass-7 { left: 18%; top: 22%; }
+@media (max-width: 850px) {
+  .mt-compass {
+    bottom: 120px;
+    width: 132px;
+    height: 132px;
+  }
+  .mt-compass svg {
+    inset: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mt-dir-run {
+    animation: none;
+  }
+}
+.mt-dir-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mt-dir-options button {
+  min-height: 42px;
+  padding: 2px 4px;
+  font-size: 15px;
+}
+.mt-dir {
+  gap: 6px;
+}
+.mt-dir h3 {
+  font-size: 17px;
+  padding: 2px 16px;
+}
+.mt-dir-steps li {
+  min-height: 34px;
+  padding: 9px 2px 3px;
+  font-size: 11px;
+}
+.mt-dir-note,
+.mt-dir-say {
+  padding: 6px 10px;
+  font-size: 15px;
+}
+.mt-dir-feedback {
+  padding: 6px 10px;
+}
+.mt-dir .mt-main,
+.mt-dir .mt-soft {
+  min-height: 42px;
+}
+.leaflet-marker-icon.mt-dir-head {
+  opacity: 1 !important;
+}

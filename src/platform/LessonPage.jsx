@@ -56,12 +56,14 @@ import RobotGuide from "../components/Map/RobotGuide";
 import BrandMark from "./BrandMark";
 import ExplorerChip from "./ExplorerChip";
 import RailJourney from "./RailJourney";
-import MapTeacher, { MeasureLine } from "./MapTeacher";
+import MapTeacher, { MeasureLine, DirectionLayer } from "./MapTeacher";
 import { ToshkaView, ToshkaCard, TOSHKA_ID, TOSHKA_HELPS } from "./ToshkaTour";
 import { ReservoirApproach, ReservoirVideo, RESERVOIR_ID, RESERVOIR_CAMERA } from "./ReservoirTour";
 import GalalaJourney, { GALALA_ID } from "./GalalaJourney";
 import GoldJourney, { GOLD_ID } from "./GoldJourney";
 import ZohrJourney, { GAS_ID } from "./ZohrJourney";
+import ProgressPanel from "./ProgressPanel";
+import { readLog } from "./questionLog";
 import DidYouKnowReveal from "./DidYouKnowReveal";
 import { CapitalApproach, CapitalCard, CAPITAL_ID, CAPITAL_QUESTION } from "./CapitalTour";
 import LessonMontage from "./LessonMontage";
@@ -73,6 +75,7 @@ import "./site-card.css";
 import "./lesson-cards.css";
 import "./map-compact.css";
 import "./responsive-fixes.css";
+import "./lesson-polish.css";
 import { play, resourceSound } from "./sfx";
 const kindNames = {
   mineral: "خام معدني",
@@ -252,6 +255,8 @@ export default function LessonPage({ demo = false }) {
     // A journey (Galala, gold) hides the map tools while its video or card shows.
     [toolsHidden, setToolsHidden] = useState(false),
     [measured, setMeasured] = useState(null),
+    [pointed, setPointed] = useState(null),
+    [progressOpen, setProgressOpen] = useState(false),
     [montage, setMontage] = useState(null),
     [spotlight, setSpotlight] = useState(null),
     open3dTimer = useRef(null),
@@ -287,11 +292,11 @@ export default function LessonPage({ demo = false }) {
       .then((data) => {
         if (!active) return;
         setLesson(data.lesson);
-        setSolved(
-          data.progress.answers
-            .filter((a) => a.correct)
-            .map((a) => a.questionId),
-        );
+        // What the server graded, and (for the visitor's sample) what this
+        // student finished here before, so leaving for the book loses nothing.
+        const done = data.progress.answers.filter((a) => a.correct).map((a) => a.questionId);
+        const kept = demo ? Object.entries(readLog(id)).filter(([, l]) => l.done).map(([q]) => q) : [];
+        setSolved([...new Set([...done, ...kept])]);
         setCompleted(data.progress.completed);
         const state = data.progress.state || {};
         const restoredResource = data.lesson.content.resources?.find(
@@ -446,7 +451,8 @@ export default function LessonPage({ demo = false }) {
         }[r.id] ||
         "#087bdd",
     })),
-    questions = content.questions || [];
+    // «قارن بين موردين» is no longer offered (2026-11-29), so it is not counted.
+    questions = (content.questions || []).filter((q) => q.kind !== "compare");
   const sites = resources.flatMap((r) =>
     (r.locations || []).map((l) => ({ ...l, resource: r })),
   );
@@ -457,7 +463,7 @@ export default function LessonPage({ demo = false }) {
       ? q.type === "map"
       : modal === "activities"
         ? // In the demo, single map questions are covered by «ابنِ خريطتك».
-          (!["choice", "boolean"].includes(q.type) || q.kind) && !(rich && q.type === "map")
+          (!["choice", "boolean"].includes(q.type) || q.kind) && !(rich && q.type === "map") && q.kind !== "compare"
         : ["choice", "boolean"].includes(q.type) && !q.kind,
   );
   // One card per activity type in the picker; opening it walks through that type only.
@@ -554,7 +560,30 @@ export default function LessonPage({ demo = false }) {
     setFull(false);
     setPulse(true);
   }
+  // «استكمل درسك»: the first question or activity not finished yet, in its own
+  // list (questions, or the activity group it belongs to).
+  function resumeLesson() {
+    const reachable = questions.filter((x) => !(rich && x.type === "map"));
+    const q = reachable.find((x) => !solved.includes(x.id)) || reachable[0];
+    if (!q) return;
+    const isQuestion = ["choice", "boolean"].includes(q.type) && !q.kind;
+    if (isQuestion) {
+      const list = questions.filter((x) => ["choice", "boolean"].includes(x.type) && !x.kind);
+      setIndex(Math.max(0, list.indexOf(q)));
+      openLearning("questions");
+      return;
+    }
+    const group = activityMeta(q).title;
+    const list = questions.filter(
+      (x) => (!["choice", "boolean"].includes(x.type) || x.kind) && !(rich && x.type === "map") && x.kind !== "compare" && activityMeta(x).title === group,
+    );
+    setActivityGroup(group);
+    setPickActivity(false);
+    setIndex(Math.max(0, list.indexOf(q)));
+    openLearning("activities");
+  }
   function openLearning(kind) {
+    setProgressOpen(false);
     play("open");
     // One learning panel at a time: questions/activities replace the smart
     // teacher (its conversation is kept), as the teacher button closes them.
@@ -1118,6 +1147,7 @@ export default function LessonPage({ demo = false }) {
                   />
                 )}
                 {teacher && measured && <MeasureLine map={map} {...measured} />}
+                {teacher && pointed && <DirectionLayer map={map} {...pointed} />}
                 {toshka && <ToshkaView map={map} view={toshka} />}
                 {galala && resource?.id === GALALA_ID && (
                   <GalalaJourney
@@ -1271,9 +1301,14 @@ export default function LessonPage({ demo = false }) {
               seeing={toshka ? TOSHKA_HELPS : []}
               onSeeing={(h) => h.fields && setToshka((t) => t && { ...t, mode: "fields", nonce: Date.now(), hint: false })}
               onMeasure={setMeasured}
+              onDirection={(d) => {
+                setPointed(d);
+                if (d) setLegendOpen(false);
+              }}
               onClose={() => {
                 setTeacher(false);
                 setMeasured(null);
+                setPointed(null);
                 // Back to the dock's «المعلم الذكي» button (hidden on phones while open).
                 requestAnimationFrame(() => document.getElementById("dock-teacher")?.focus({ preventScroll: true }));
               }}
@@ -1399,6 +1434,31 @@ export default function LessonPage({ demo = false }) {
             استمع للتوجيه
           </button>
         </aside>
+        {progressOpen && (
+          <ProgressPanel
+            lessonId={id}
+            lessonTitle={lesson.title}
+            questions={questions}
+            solved={solved}
+            demo={demo || preview}
+            place={place}
+            name={user?.name || loadGuest().name || ""}
+            onClose={() => setProgressOpen(false)}
+            onGo={(href) => {
+              setProgressOpen(false);
+              navigate(href);
+            }}
+            onReview={(part) => {
+              setProgressOpen(false);
+              play("open");
+              navigate(`${place}/${id}/book?s=${part.index}&review=1`);
+            }}
+            onResume={() => {
+              setProgressOpen(false);
+              resumeLesson();
+            }}
+          />
+        )}
         <div className="floating-learning-dock">
           <button
             aria-controls="lesson-learning-drawer"
@@ -1453,10 +1513,18 @@ export default function LessonPage({ demo = false }) {
           </button>
           <button
             className="dock-finish"
-            disabled={solved.length < questions.length || !questions.length}
             aria-describedby={questions.length ? "dock-finish-hint" : undefined}
-            title={solved.length < questions.length ? "أنهِ جميع الأسئلة والأنشطة ليُفتح هذا الزر" : undefined}
-            onClick={finish}
+            aria-expanded={progressOpen}
+            onClick={() => {
+              play("open");
+              setModal(null);
+              setTeacher(false);
+              setLegendOpen(false);
+              setInfoOpen(false);
+              setProgressOpen((v) => !v);
+              // All done: the lesson's completion is recorded as before.
+              if (!progressOpen && questions.length && solved.length >= questions.length && !completed && !demo && !preview) finish();
+            }}
           >
             <Star weight="fill" />
             <span>

@@ -18,6 +18,7 @@ import "./journey-workspace.css";
 import "./platform-polish.css";
 import "./journey-tiles.css";
 import "./journey-v3.css";
+import "./journey-polish.css";
 
 const steps = ["الصف والفصل الدراسي", "الوحدة والدروس"];
 // «الصف الخامس الابتدائي» → «الصف الخامس», «الفصل الدراسي الأول» → «الفصل الأول».

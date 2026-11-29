@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { ArrowUp, ArrowDown, Star, Lightbulb, Check, X, ArrowLeft, ArrowCounterClockwise, CheckCircle, WarningCircle, Trophy } from "phosphor-react";
 import { useQuestionHelp, HelpCard, helpHeaders } from "./QuestionHelp";
 import { ClassifyActivity, MatchActivity, OrderActivity } from "./ActivityKinds";
+import { logTry } from "./questionLog";
 
 const LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
 import { api } from "./api";
@@ -102,6 +103,7 @@ export default function Question({
       mem.lastKey = key;
       if (!result.correct) mem.tried.push(key);
       setFeedback({ ...result, attempt: result.wrong });
+      logTry(lessonId, q.id, result.correct && result.credit !== false);
       play(result.correct ? "correct" : "wrong");
       // A question finished after its answer was shown is not credited.
       if (result.correct && result.credit !== false) onSolved(q.id);

@@ -83,6 +83,11 @@ export default function BookPage() {
   const [error, setError] = useState("");
   const [speaking, setSpeaking] = useState(false);
   const [indexOpen, setIndexOpen] = useState(false);
+  // Opened from «راجع معلوماتك» (the map's «تقدّمي في الدرس»): the part to
+  // review is open, marked in the index, with a short note and the way back.
+  const reviewing = search.get("review") === "1";
+  const [reviewNote, setReviewNote] = useState(reviewing);
+  const reviewAt = reviewing ? Number(search.get("s")) || 0 : -1;
   // The card chosen on the open book's left page (first one by default).
   const [pick, setPick] = useState(0);
   // The photo open in the enlarged view, or null.
@@ -234,7 +239,7 @@ export default function BookPage() {
             {sections.map((s, i) => {
               const Icon = ICON[s.icon] || BookOpen;
               return (
-                <li key={s.id}>
+                <li key={s.id} className={i === reviewAt ? "is-review" : undefined}>
                   <button type="button" aria-current={i === at ? "step" : undefined} onClick={() => go(i)}>
                     <Icon size={28} aria-hidden="true" />
                     <span>{s.title}</span>
@@ -271,6 +276,27 @@ export default function BookPage() {
             turn={turn?.dir && `is-${turn.leaf ? "turn" : "slide"}-${turn.dir}`}
           />
           {turn?.leaf && <Turn key={turn.leaf.id} dir={turn.dir} leaf={turn.leaf} />}
+          {reviewNote && (
+            <div className="bk-review" role="status">
+              <span className="bk-review-robot" aria-hidden="true">
+                <RobotGuide />
+              </span>
+              <p>راجع هذا الجزء لتعزيز فهمك.</p>
+              <button
+                type="button"
+                className="bk-review-back"
+                onClick={() => {
+                  play("project");
+                  navigate(mapHref());
+                }}
+              >
+                <MapTrifold size={18} aria-hidden="true" /> العودة إلى الخريطة
+              </button>
+              <button type="button" className="bk-review-x" aria-label="إخفاء الرسالة" onClick={() => setReviewNote(false)}>
+                ×
+              </button>
+            </div>
+          )}
         </main>
 
       <footer className="bk-bar">

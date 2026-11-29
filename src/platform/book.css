@@ -2609,3 +2609,91 @@
     transform: none;
   }
 }
+
+/* ---- review from «تقدّمي في الدرس» (2026-11-29) ---- */
+.bk-page {
+  position: relative;
+}
+.bk-review {
+  position: absolute;
+  z-index: 30;
+  top: 10px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px 6px 14px;
+  border: 1px solid #cfe1f5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 26px rgb(11 47 87 / 0.22);
+  transform: translateX(-50%);
+  animation: bk-review-in 0.35s ease-out;
+}
+@keyframes bk-review-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+.bk-review-robot {
+  flex: none;
+  width: 40px;
+}
+.bk-review-robot svg {
+  width: 100%;
+  height: auto;
+}
+.bk-review p {
+  margin: 0;
+  color: #0b2a5b;
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.bk-review-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 2px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #0a62d6;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bk-review-x {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #eef3f9;
+  color: #36506b;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.is-review > button {
+  box-shadow: inset 0 0 0 2px #ffc21a;
+}
+@media (max-width: 760px) {
+  .bk-review {
+    top: 4px;
+    flex-wrap: wrap;
+  }
+  .bk-review p {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bk-review {
+    animation: none;
+  }
+}

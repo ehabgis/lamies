@@ -1,0 +1,205 @@
+/* «تقدّمي في الدرس» (2026-11-29): white and light blue, four simple boxes,
+   a small robot beside the advice. */
+.pp {
+  position: absolute;
+  z-index: 1750;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100% - 24px));
+  max-height: calc(100% - 96px);
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid #d3e3f4;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgb(11 47 87 / 0.22);
+  font-family: Cairo, system-ui, sans-serif;
+  color: #0b2a5b;
+  animation: pp-in 0.25s ease-out;
+}
+@keyframes pp-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.pp header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pp h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 900;
+}
+.pp header p {
+  margin: 0;
+  color: #36506b;
+  font-size: 14px;
+  font-weight: 800;
+}
+.pp-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #d3e3f4;
+  border-radius: 50%;
+  background: #fff;
+  color: #0b2a5b;
+  cursor: pointer;
+}
+.pp-bar {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #eef5ff;
+}
+.pp-bar p {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.pp-bar p span {
+  margin-inline-start: auto;
+  color: #1d63d8;
+  font-size: 18px;
+  font-weight: 900;
+}
+.pp-track {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #d9e3ee;
+}
+.pp-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3d8bff, #1d5fd6);
+}
+.pp-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pp-cards li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.pp-cards b {
+  flex: none;
+  min-width: 28px;
+  font-size: 22px;
+  font-weight: 900;
+  text-align: center;
+}
+.pp-cards .is-first {
+  background: #e7f6ec;
+  color: #11643a;
+}
+.pp-cards .is-later {
+  background: #e7f0fe;
+  color: #1749a6;
+}
+.pp-cards .is-stuck {
+  background: #fff0e3;
+  color: #9a3d0c;
+}
+.pp-cards .is-fresh {
+  background: #eef1f5;
+  color: #44566b;
+}
+.pp-next {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f4f8fe;
+}
+.pp-robot {
+  flex: none;
+  width: 46px;
+}
+.pp-robot svg {
+  width: 100%;
+  height: auto;
+}
+.pp-next h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+}
+.pp-next p {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.pp-actions {
+  display: flex;
+  gap: 8px;
+}
+.pp-actions > * {
+  flex: 1;
+}
+.pp-main,
+.pp-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.pp-main {
+  border: 0;
+  background: #0a62d6;
+  color: #fff;
+}
+.pp-soft {
+  border: 1.5px solid #c9dbee;
+  background: #fff;
+  color: #0a4fb0;
+}
+@media (max-width: 850px) {
+  .pp {
+    top: 60px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100% - 170px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp {
+    animation: none;
+  }
+}

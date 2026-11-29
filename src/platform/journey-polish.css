@@ -1,0 +1,82 @@
+/* Size and spacing pass (2026-11-29) for choosing the grade, term and lesson:
+   bigger buttons and text, the free space used, the robot balanced with the
+   choices. Layout and colours stay. */
+@media (min-width: 761px) {
+  .journey-picker .journey-fields {
+    gap: 22px;
+  }
+  .journey-picker .journey-tiles [role="radiogroup"] {
+    gap: 14px;
+  }
+  .journey-picker legend,
+  .journey-picker .journey-fields > fieldset > legend,
+  .journey-picker .journey-tiles legend {
+    font-size: 21px;
+    margin-bottom: 10px;
+  }
+  .journey-tile {
+    min-height: 88px;
+    padding: 12px 18px;
+    border-radius: 18px;
+  }
+  .journey-tile b {
+    font-size: 22px;
+  }
+  .journey-tile small {
+    font-size: 14.5px;
+  }
+  .journey-tiles-hint {
+    font-size: 15px;
+  }
+  /* the lessons */
+  .journey-picker .journey-lesson-list {
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .journey-picker .journey-lesson {
+    gap: 16px;
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+  .journey-picker .journey-lesson h3 {
+    font-size: 19px;
+    line-height: 1.45;
+  }
+  .journey-picker .journey-lesson small {
+    font-size: 13px;
+  }
+  .journey-picker .journey-lesson-ways {
+    gap: 10px;
+  }
+  .journey-picker .journey-lesson .p-button,
+  .journey-picker .journey-lesson .p-secondary {
+    min-height: 48px;
+    padding: 6px 16px;
+    font-size: 16px;
+  }
+  .journey-picker .journey-lesson-icon {
+    width: 46px;
+    height: 46px;
+  }
+  /* the robot beside the choices: centred against them */
+  .journey-workspace {
+    align-items: center;
+  }
+  .journey-companion .journey-bubble {
+    font-size: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .journey-tile {
+    min-height: 72px;
+  }
+  .journey-tile b {
+    font-size: 19px;
+  }
+  .journey-picker .journey-lesson h3 {
+    font-size: 17px;
+  }
+  .journey-picker .journey-lesson-list {
+    gap: 12px;
+  }
+}

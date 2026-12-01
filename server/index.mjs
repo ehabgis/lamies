@@ -7,6 +7,7 @@ import { DEMO_IDS, demoLesson, demoAnswer, demoCatalog, gradedHint, fullContent 
 import { createLearningSupport } from "./learningSupport.mjs";
 import { createAiProvider } from "./aiProvider.mjs";
 import { createLessonChat } from "./lessonChat.mjs";
+import { createMapReading, missionPublic } from "./mapReading.mjs";
 import { isCorrect } from "./answerCheck.mjs";
 import { forStudents } from "./studentText.mjs";
 import http from "node:http";
@@ -145,6 +146,7 @@ export function createApp({
   const aiAllowed = (u) => ai.available && (u || aiVisitorEnabled) && (!useCloudflare || aiStudentEnabled || ["super_admin", "content_admin", "teacher"].includes(u?.role));
   const learning = createLearningSupport({ db, ai });
   const lessonChat = createLessonChat({ ai });
+  const mapReading = createMapReading({ ai });
   // Every model call goes through this gate (aiGuard.mjs, M6).
   const guard = createAiGuard({ db, limits: aiLimits, log: aiLog });
   mkdirSync(uploadDir, { recursive: true });
@@ -551,7 +553,7 @@ export function createApp({
       const visitorRoutes = [
         "/api/ai/consent",
         ...DEMO_IDS.flatMap((id) =>
-          ["answers", "help", "apply", "ask", "expedition/check", "build-map/check", "trace/check"].map(
+          ["answers", "help", "apply", "ask", "map-read", "expedition/check", "build-map/check", "trace/check"].map(
             (r) => `/api/demo/lessons/${id}/${r}`,
           ),
         ),
@@ -690,7 +692,7 @@ export function createApp({
         fail(405, "العملية غير متاحة");
       }
       const demoMatch = path.match(
-        /^\/api\/demo\/lessons\/([^/]+)(?:\/(answers|help|apply|ask))?$/,
+        /^\/api\/demo\/lessons\/([^/]+)(?:\/(answers|help|apply|ask|map-read))?$/,
       );
       // Who the help counters belong to: the account, or this browser tab.
       const helpActor = () => {
@@ -720,6 +722,25 @@ export function createApp({
         if (b.history !== undefined && (!Array.isArray(b.history) || JSON.stringify(b.history).length > 8000)) fail(400, "المحادثة طويلة");
         const consent = hasConsent();
         const r = await lessonChat.ask({ content, lessonTitle, message: b.message.trim(), history: b.history, resourceId: b.resourceId, consent: b.consent === true && consent, aiAllowed: aiAllowed(user), admit: admitFor("ask") });
+        return send({ ...r, consent });
+      };
+      // «اقرأ الخريطة معي»: GET the mission (no answers), POST one answer or «ساعدني».
+      const mapReadRoute = async (lessonId) => {
+        if (method === "GET") {
+          const mission = missionPublic(lessonId);
+          if (!mission) fail(404, "لا توجد مهمة قراءة خريطة لهذا الدرس");
+          return send({ mission });
+        }
+        if (method !== "POST") fail(405, "العملية غير متاحة");
+        rate(`ask:${helpActor()}`, 30);
+        const b = await body(req);
+        const stage = Number(b.stage);
+        if (!Number.isInteger(stage) || stage < 0 || stage > 3) fail(400, "المرحلة غير صالحة");
+        if (b.help !== true && (typeof b.answer !== "string" || !b.answer.trim() || b.answer.length > 300)) fail(400, "اكتب إجابتك (حتى 300 حرف).");
+        if (b.previous !== undefined && (!Array.isArray(b.previous) || JSON.stringify(b.previous).length > 2000)) fail(400, "المحاولات طويلة");
+        const consent = hasConsent();
+        const r = await mapReading.reply({ lessonId, stage, answer: b.answer, previous: b.previous || [], help: b.help === true, consent: b.consent === true && consent, aiAllowed: aiAllowed(user), admit: admitFor("ask") });
+        if (r.error) fail(r.error, r.message);
         return send({ ...r, consent });
       };
       const supportRoute = async (kind, lessonId, content) => {
@@ -760,6 +781,7 @@ export function createApp({
           // answers are recorded only in their classroom (/api/lessons/…).
           return send({ ...result, ...check, explanation: check.correct ? result.explanation : "" });
         }
+        if (demoMatch[2] === "map-read") return await mapReadRoute(demoMatch[1]);
         if (method === "POST" && demoMatch[2] === "ask") {
           const lesson = demoLesson(demoMatch[1]);
           return await askRoute(lesson.title, fullContent(demoMatch[1]));
@@ -1216,7 +1238,7 @@ export function createApp({
         return send(progressFor(user.id));
       }
       const lm = path.match(
-        /^\/api\/lessons\/([^/]+)(?:\/(answers|complete|state|help|apply|ask))?$/,
+        /^\/api\/lessons\/([^/]+)(?:\/(answers|complete|state|help|apply|ask|map-read))?$/,
       );
       if (lm) {
         auth();
@@ -1332,6 +1354,7 @@ export function createApp({
         }
         if (method === "POST" && ["help", "apply"].includes(lm[2])) return await supportRoute(lm[2], n.id, lesson.content);
         if (method === "POST" && lm[2] === "ask") return await askRoute(lesson.title, lesson.content);
+        if (lm[2] === "map-read") return await mapReadRoute(n.id);
         if (method === "POST" && lm[2] === "complete") {
           if (!qs.length) fail(400, "الدرس لا يحتوي على تقييم معتمد");
           // A bundled lesson is complete as in the learning record: its

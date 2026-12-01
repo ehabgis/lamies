@@ -57,6 +57,7 @@ import BrandMark from "./BrandMark";
 import ExplorerChip from "./ExplorerChip";
 import RailJourney from "./RailJourney";
 import MapTeacher, { MeasureLine, DirectionLayer } from "./MapTeacher";
+import ReadMap, { ReadMapLayer, ReadMapIcon } from "./ReadMap";
 import { ToshkaView, ToshkaCard, TOSHKA_ID, TOSHKA_HELPS } from "./ToshkaTour";
 import { ReservoirApproach, ReservoirVideo, RESERVOIR_ID, RESERVOIR_CAMERA } from "./ReservoirTour";
 import GalalaJourney, { GALALA_ID } from "./GalalaJourney";
@@ -156,6 +157,13 @@ export default function LessonPage({ demo = false }) {
   const [lessonOptions, setLessonOptions] = useState([]);
   const [legendOpen, setLegendOpen] = useState(() => window.innerWidth > 850);
   const [infoOpen, setInfoOpen] = useState(false);
+  // «اقرأ الخريطة معي»: its card takes the resource card's place; the stage's places on the map.
+  const [readMap, setReadMap] = useState(false);
+  const [readFocus, setReadFocus] = useState(null);
+  // One side card at a time: while it is open the resource card stays closed.
+  useEffect(() => {
+    if (readMap && infoOpen) setInfoOpen(false);
+  }, [readMap, infoOpen]);
   const [hello, setHello] = useState(true);
   const [helloTalking, setHelloTalking] = useState(false);
   const [keyGlow, setKeyGlow] = useState(false);
@@ -584,6 +592,7 @@ export default function LessonPage({ demo = false }) {
   }
   function openLearning(kind) {
     setProgressOpen(false);
+    setReadMap(false);
     play("open");
     // One learning panel at a time: questions/activities replace the smart
     // teacher (its conversation is kept), as the teacher button closes them.
@@ -1148,6 +1157,7 @@ export default function LessonPage({ demo = false }) {
                 )}
                 {teacher && measured && <MeasureLine map={map} {...measured} />}
                 {teacher && pointed && <DirectionLayer map={map} {...pointed} />}
+                {readMap && readFocus && <ReadMapLayer map={map} focus={readFocus} compass={readFocus.compass} />}
                 {toshka && <ToshkaView map={map} view={toshka} />}
                 {galala && resource?.id === GALALA_ID && (
                   <GalalaJourney
@@ -1224,7 +1234,7 @@ export default function LessonPage({ demo = false }) {
               setVideoOpen(true);
             }}
           />
-          {hello && !resource && !montage && !modal && !infoOpen && !videoOpen && !teacher && (
+          {hello && !resource && !montage && !modal && !infoOpen && !videoOpen && !teacher && !readMap && (
             <div className={`map-teacher-hint ${helloTalking ? "is-talking" : ""}`} role="status">
               <RobotGuide />
               <div className="map-hint-bubble">
@@ -1372,6 +1382,18 @@ export default function LessonPage({ demo = false }) {
             />
           )}
         </section>
+        {readMap && (
+          <ReadMap
+            lessonId={id}
+            demo={demo || preview}
+            onFocus={setReadFocus}
+            onClose={() => {
+              setReadMap(false);
+              setReadFocus(null);
+              requestAnimationFrame(() => document.getElementById("dock-read-map")?.focus({ preventScroll: true }));
+            }}
+          />
+        )}
         <aside
           id="lesson-guide"
           hidden={!infoOpen}
@@ -1459,58 +1481,8 @@ export default function LessonPage({ demo = false }) {
             }}
           />
         )}
+        {/* The bar reads right to left as the reverse of this order: المعلم الذكي، اقرأ الخريطة معي، الأنشطة التفاعلية، كتابي التفاعلي، أسئلة الدرس، تقدمي في درسي. */}
         <div className="floating-learning-dock">
-          <button
-            aria-controls="lesson-learning-drawer"
-            aria-expanded={modal === "questions"}
-            onClick={() => {
-              setIndex(0);
-              openLearning("questions");
-            }}
-          >
-            <Target />
-            <span className="ux-long">أسئلة الدرس</span><span className="ux-short" aria-hidden="true">الأسئلة</span>
-          </button>
-          {rich && (
-            <button
-              className="dock-book"
-              onClick={() => {
-                play("open");
-                navigate(`${place}/${id}/book`);
-              }}
-            >
-              <BookBookmark />
-              <span className="ux-long">كتابي التفاعلي</span><span className="ux-short" aria-hidden="true">الكتاب</span>
-            </button>
-          )}
-          <button
-            aria-controls="lesson-learning-drawer"
-            aria-expanded={modal === "activities"}
-            onClick={() => {
-              setIndex(0);
-              setPickActivity(true);
-              openLearning("activities");
-            }}
-          >
-            <Stack />
-            <span className="ux-long">الأنشطة التفاعلية</span><span className="ux-short" aria-hidden="true">الأنشطة</span>
-          </button>
-          <button
-            className="p-button"
-            id="dock-teacher"
-            aria-pressed={teacher}
-            onClick={() => {
-              play("open");
-              setModal(null);
-              setInfoOpen(false);
-              setTeacher((v) => !v);
-            }}
-          >
-            <RobotGuide style={{ width: 38, height: 42 }} />
-            <span>
-              المعلم الذكي<small>اسأل الخريطة</small>
-            </span>
-          </button>
           <button
             className="dock-finish"
             aria-describedby={questions.length ? "dock-finish-hint" : undefined}
@@ -1519,6 +1491,7 @@ export default function LessonPage({ demo = false }) {
               play("open");
               setModal(null);
               setTeacher(false);
+              setReadMap(false);
               setLegendOpen(false);
               setInfoOpen(false);
               setProgressOpen((v) => !v);
@@ -1528,7 +1501,7 @@ export default function LessonPage({ demo = false }) {
           >
             <Star weight="fill" />
             <span>
-              {completed ? "راجع إنجازك" : "أكملت درسي"}
+              <span className="ux-long">تقدمي في درسي</span><span className="ux-short" aria-hidden="true">تقدمي</span>
               {questions.length > 0 && (
                 <small className="dock-progress" id="dock-finish-hint">
                   {solved.length < questions.length ? (
@@ -1548,6 +1521,82 @@ export default function LessonPage({ demo = false }) {
                 <span style={{ width: `${Math.round((solved.length / questions.length) * 100)}%` }} />
               </span>
             )}
+          </button>
+          <button
+            aria-controls="lesson-learning-drawer"
+            aria-expanded={modal === "questions"}
+            onClick={() => {
+              setIndex(0);
+              openLearning("questions");
+            }}
+          >
+            <Target />
+            <span className="ux-long">أسئلة الدرس</span><span className="ux-short" aria-hidden="true">الأسئلة</span>
+          </button>
+          {rich && (
+            <button
+              className="dock-book"
+              onClick={() => {
+                play("open");
+                setReadMap(false);
+                navigate(`${place}/${id}/book`);
+              }}
+            >
+              <BookBookmark />
+              <span className="ux-long">كتابي التفاعلي</span><span className="ux-short" aria-hidden="true">الكتاب</span>
+            </button>
+          )}
+          <button
+            aria-controls="lesson-learning-drawer"
+            aria-expanded={modal === "activities"}
+            onClick={() => {
+              setIndex(0);
+              setPickActivity(true);
+              openLearning("activities");
+            }}
+          >
+            <Stack />
+            <span className="ux-long">الأنشطة التفاعلية</span><span className="ux-short" aria-hidden="true">الأنشطة</span>
+          </button>
+          {rich && ["lesson-1", "lesson-2", "lesson-3"].includes(id) && (
+            <button
+              id="dock-read-map"
+              className="dock-read-map"
+              aria-pressed={readMap}
+              onClick={() => {
+                play("open");
+                setModal(null);
+                setTeacher(false);
+                setMeasured(null);
+                setPointed(null);
+                setProgressOpen(false);
+                setInfoOpen(false);
+                // The compass sits where the key opens; the key stays one tap away.
+                if (!readMap) setLegendOpen(false);
+                setReadMap((v) => !v);
+              }}
+            >
+              <ReadMapIcon />
+              <span className="ux-long">اقرأ الخريطة معي</span><span className="ux-short" aria-hidden="true">اقرأ الخريطة</span>
+            </button>
+          )}
+          <button
+            className="p-button"
+            id="dock-teacher"
+            aria-pressed={teacher}
+            onClick={() => {
+              play("open");
+              setModal(null);
+              setInfoOpen(false);
+              setReadMap(false);
+              setProgressOpen(false);
+              setTeacher((v) => !v);
+            }}
+          >
+            <RobotGuide style={{ width: 38, height: 42 }} />
+            <span>
+              المعلم الذكي<small>اسأل الخريطة</small>
+            </span>
           </button>
         </div>
         {modal && (

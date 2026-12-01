@@ -1,0 +1,420 @@
+/* «اقرأ الخريطة معي» (2026-12-01): the same place, width, corners and shadow
+   as the resource card (site-card.css), so the map keeps its room. */
+.map-shell .read-map-card {
+  position: absolute;
+  z-index: 1200;
+  top: 12px;
+  bottom: 12px;
+  right: 12px;
+  width: min(460px, 36vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px 16px;
+  background: #ffffff;
+  border: 1px solid #c1dbe9;
+  border-radius: 22px;
+  box-shadow: 0 10px 32px #133b5c26;
+  font-family: Cairo, system-ui, sans-serif;
+  color: #0b2a5b;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rm-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rm-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  color: #0b2a5b;
+}
+.rm-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d6e5f2;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0b2a5b;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px #133b5c1a;
+}
+.rm-hello {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #eef6ff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.rm-wait {
+  margin: 0;
+  color: #4b6584;
+}
+.rm-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  border: 1px solid #e1ecf6;
+  border-radius: 16px;
+  background: #f6faff;
+}
+.rm-stages li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  border: 1px solid #d6e5f2;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #4b6584;
+  font-size: 15px;
+  font-weight: 800;
+}
+.rm-stages li.is-now {
+  border-color: #1d63d8;
+  background: linear-gradient(180deg, #2b7bf0, #1452c4);
+  color: #ffffff;
+  box-shadow: 0 4px 12px #1d63d84d;
+}
+.rm-stages li.is-done {
+  color: #11804a;
+  border-color: #bfe6cf;
+  background: #effaf3;
+}
+.rm-task {
+  padding: 10px 14px;
+  border: 1px solid #d6e5f2;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px #133b5c12;
+}
+.rm-say {
+  margin: 0 0 4px;
+  color: #34557a;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.rm-question {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 900;
+  line-height: 1.6;
+}
+.rm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rm-form textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: none;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1.5px solid #c1dbe9;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 16px;
+  color: #0b2a5b;
+}
+.rm-form textarea:focus-visible {
+  outline: 3px solid #1d63d855;
+  border-color: #1d63d8;
+}
+.rm-form textarea:disabled {
+  background: #f3f8fc;
+}
+.rm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rm-main,
+.rm-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rm-main {
+  flex: 1 1 140px;
+  border: 0;
+  background: linear-gradient(180deg, #2b7bf0, #1452c4);
+  color: #ffffff;
+  box-shadow: 0 6px 14px #1d63d840;
+}
+.rm-soft {
+  border: 1px solid #d6e5f2;
+  background: #ffffff;
+  color: #0b2a5b;
+}
+.rm-main:disabled,
+.rm-soft:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.rm-feedback {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.rm-feedback > svg {
+  margin-top: 4px;
+  font-size: 20px;
+}
+.rm-feedback p {
+  margin: 0;
+}
+.rm-feedback small {
+  font-weight: 600;
+  color: #6b4b10;
+}
+.rm-feedback > button {
+  grid-column: 2;
+  justify-self: start;
+  min-height: 38px;
+}
+.rm-feedback.is-correct {
+  background: #e9f8ef;
+  color: #0e6b3d;
+}
+.rm-feedback.is-partial,
+.rm-feedback.is-hint {
+  background: #fff6df;
+  color: #6b4b10;
+}
+.rm-feedback.is-retry {
+  background: #fff0ec;
+  color: #8a2c12;
+}
+.rm-feedback.is-error {
+  background: #fff0ec;
+  color: #8a2c12;
+}
+.rm-consent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: #34557a;
+}
+.rm-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 8px;
+  text-align: center;
+}
+.rm-done > svg {
+  font-size: 56px;
+  color: #13a05a;
+}
+.rm-done p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.7;
+}
+.rm-done .rm-actions {
+  width: 100%;
+}
+.rm-done .rm-soft {
+  flex: 1 1 140px;
+}
+
+/* The place on the map breathes gently; the river glows. */
+.rm-pulse {
+  animation: rm-pulse 1.6s ease-in-out infinite;
+}
+@keyframes rm-pulse {
+  50% {
+    stroke-width: 9;
+    stroke-opacity: 0.6;
+  }
+}
+.rm-river {
+  filter: drop-shadow(0 0 5px #63b3ff);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rm-pulse {
+    animation: none;
+  }
+}
+
+/* With a side card open (this one or the resource card) the six-button bar
+   centres itself in the map space left of the card and uses the short names,
+   so it never runs off the screen. */
+@media (min-width: 851px) {
+  .map-shell .studio-workspace.studio-workspace:has(> .read-map-card) .floating-learning-dock,
+  .map-shell .studio-workspace.studio-workspace:has(> .classroom-guide.has-site-card:not([hidden])) .floating-learning-dock {
+    translate: none;
+    left: calc((100% - min(460px, 36vw) - 24px) / 2);
+    max-width: calc(100% - min(460px, 36vw) - 36px);
+  }
+  .map-shell .studio-workspace:has(> .read-map-card) .floating-learning-dock .ux-long,
+  .map-shell .studio-workspace:has(> .classroom-guide.has-site-card:not([hidden])) .floating-learning-dock .ux-long {
+    /* Still read by screen readers: the short name is hidden from them. */
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .map-shell .studio-workspace:has(> .read-map-card) .floating-learning-dock .ux-short,
+  .map-shell .studio-workspace:has(> .classroom-guide.has-site-card:not([hidden])) .floating-learning-dock .ux-short {
+    display: inline;
+  }
+}
+/* Narrow laptops: a slimmer bar beside the card, and a compact card. */
+@media (min-width: 851px) and (max-width: 1180px) {
+  .map-shell .studio-workspace:has(> .read-map-card) .floating-learning-dock button,
+  .map-shell .studio-workspace:has(> .classroom-guide.has-site-card:not([hidden])) .floating-learning-dock button {
+    padding: 2px 7px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .map-shell .studio-workspace:has(> .read-map-card) .floating-learning-dock button small,
+  .map-shell .studio-workspace:has(> .classroom-guide.has-site-card:not([hidden])) .floating-learning-dock button small,
+  .map-shell .studio-workspace:has(> .read-map-card) .floating-learning-dock .dock-progress-bar,
+  .map-shell .studio-workspace:has(> .classroom-guide.has-site-card:not([hidden])) .floating-learning-dock .dock-progress-bar {
+    display: none;
+  }
+  .map-shell .read-map-card {
+    gap: 7px;
+    padding: 10px 12px 12px;
+  }
+  .rm-head h2 {
+    font-size: 19px;
+  }
+  .rm-hello,
+  .rm-say {
+    font-size: 13.5px;
+  }
+  .rm-question {
+    font-size: 15.5px;
+  }
+  .rm-stages {
+    gap: 5px;
+    padding: 5px;
+  }
+  .rm-stages li {
+    min-height: 34px;
+    font-size: 13.5px;
+  }
+  .rm-main,
+  .rm-soft {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .rm-main {
+    flex-basis: 90px;
+  }
+}
+/* Laptops with a short screen: the card keeps everything without scrolling. */
+@media (min-width: 851px) and (max-height: 720px) {
+  .map-shell .read-map-card {
+    gap: 7px;
+    padding: 10px 14px 12px;
+  }
+  .rm-hello {
+    padding: 5px 10px;
+    font-size: 14px;
+  }
+  .rm-stages li {
+    min-height: 34px;
+  }
+  .rm-form textarea {
+    min-height: 54px;
+  }
+}
+/* Phones: a sheet over the lower part of the map; the bar hides meanwhile. */
+@media (max-width: 850px) {
+  .map-shell .read-map-card {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 62%;
+    padding: 12px 14px;
+  }
+  .map-shell .studio-workspace:has(.read-map-card) .floating-learning-dock {
+    display: none;
+  }
+  .map-shell .read-map-card {
+    max-height: 70%;
+    gap: 8px;
+  }
+  .rm-head h2 {
+    font-size: 20px;
+  }
+  .rm-head svg {
+    width: 34px !important;
+    height: 38px !important;
+  }
+  .rm-hello {
+    display: none;
+  }
+  .rm-stages li {
+    min-height: 34px;
+    font-size: 14px;
+  }
+  .rm-form textarea {
+    min-height: 50px;
+  }
+}
+
+/* Its dock button: the same size as the others; marked while the card is open. */
+.map-shell .floating-learning-dock .dock-read-map svg {
+  width: 23px;
+  height: 23px;
+}
+.map-shell .floating-learning-dock .dock-read-map[aria-pressed="true"] {
+  border-color: #1d63d8;
+  background: #e3efff;
+  color: #0a3d91;
+  box-shadow: inset 0 0 0 2px #1d63d8;
+}
+
+/* Six buttons now: with the map key open (and no side card) the bar centres in
+   the space right of the key, so it never covers it. */
+@media (min-width: 1181px) {
+  .map-shell .studio-workspace:not(.legend-hidden):not(:has(> .read-map-card)):not(:has(> .classroom-guide.has-site-card:not([hidden]))) .floating-learning-dock {
+    left: calc(50% + 136px);
+    max-width: calc(100% - 296px);
+  }
+}
+@media (min-width: 851px) {
+  .map-shell .floating-learning-dock > button {
+    padding-inline: 10px;
+  }
+}

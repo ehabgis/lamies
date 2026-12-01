@@ -709,7 +709,7 @@ export function DirectionLayer({ map, a, b, mode, sector, quiet }) {
   return <DirectionCompass highlight={highlight} />;
 }
 
-function DirectionCompass({ highlight }) {
+export function DirectionCompass({ highlight }) {
   return (
     <div className="mt-compass" aria-hidden="true">
       <svg viewBox="-60 -60 120 120">

@@ -38,7 +38,7 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 // States, in this order only: ascending (map to the coast, then the 3D climb)
 // → video (a window over the map) → info (the card) → closed (onLeave).
 // A video that is missing or fails gives a clear message with «تخطَّ».
-export default function GalalaJourney({ map, resource, video, onLeave, onToolsHidden }) {
+export default function GalalaJourney({ map, resource, video, onLeave, onToolsHidden, onTutor }) {
   const [phase, setPhase] = useState("ascending");
   const [climbing, setClimbing] = useState(false);
   const [run, setRun] = useState(0);
@@ -208,6 +208,11 @@ export default function GalalaJourney({ map, resource, video, onLeave, onToolsHi
           <button type="button" onClick={() => narrator.speak([resource.label, resource.description, resource.importance].filter(Boolean).join(". "))}>
             <SpeakerHigh size={20} aria-hidden="true" /> استمع للمعلومة
           </button>
+          {onTutor && (
+            <button type="button" className="" onClick={onTutor}>
+          <RobotGuide style={{ width: 24, height: 26 }} /> المعلم الذكي
+        </button>
+          )}
           <button
             type="button"
             className="gj-main"

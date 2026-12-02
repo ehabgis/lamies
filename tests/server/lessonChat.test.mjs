@@ -72,7 +72,8 @@ test("with consent, Cloudflare Workers AI gets the question, the conversation an
     assert.equal(follow.data.source, "ai");
     const msgs = sent.body.messages;
     assert.equal(msgs[0].role, "system");
-    assert.match(msgs[0].content, /غير متاحة في الدرس/);
+    assert.match(msgs[0].content, /حتى لو لم تكن إجابته في approvedLesson/);
+    assert.match(msgs[0].content, /لا تخترع/);
     assert.deepEqual(msgs.slice(1, 3).map((m) => m.role), ["user", "assistant"], "the conversation so far is sent");
     const last = JSON.parse(msgs.at(-1).content);
     assert.equal(last.question, "طيب بنوصل لها إزاي؟");
@@ -92,6 +93,7 @@ test("with consent, Cloudflare Workers AI gets the question, the conversation an
     const failed = await s2.ask("lesson-2", { message: "ما المياه الجوفية؟", consent: true });
     assert.equal(failed.data.source, "prepared");
     assert(failed.data.note);
+    assert.equal(failed.data.aiError, true);
   } finally {
     s2.close();
   }
@@ -136,6 +138,30 @@ test("with AI_STUDENT_ENABLED off, visitors get the lesson text and no model cal
     assert.equal(r.data.source, "prepared");
     assert.equal(r.data.canAsk, false);
     assert.equal(calls, 0);
+  } finally {
+    close();
+  }
+});
+
+test("a resource's own card: the model is told the resource and may go beyond the book", async () => {
+  let sent;
+  const fetchImpl = async (url, init) => {
+    sent = JSON.parse(init.body);
+    return { ok: true, json: async () => ({ success: true, result: { response: "نعم، الحديد يصدأ إذا لامسه الماء والهواء." } }) };
+  };
+  const { ask, agree, close } = await start({ aiProvider: "cloudflare", cloudflareAccountId: "acc", cloudflareToken: "tok", aiStudentEnabled: true, fetchImpl });
+  try {
+    await agree();
+    // Words that match other projects («الجديدة») must not push the chosen one out.
+    const r = await ask("lesson-3", { message: "احكيلي حاجة جديدة عن المشروع ده", resourceId: "rod-el-farag", consent: true });
+    assert.equal(r.data.source, "ai");
+    const last = JSON.parse(sent.messages.at(-1).content);
+    assert.equal(last.focus, "محور روض الفرج");
+    assert.equal(last.approvedLesson.resources[0].name, "محور روض الفرج");
+    assert.match(sent.messages[0].content, /«محور روض الفرج»/);
+    const iron = await ask("lesson-1", { message: "هل الحديد يصدأ؟ ولماذا؟", resourceId: "iron", consent: true });
+    assert.match(iron.data.answer, /يصدأ/);
+    assert.ok(!JSON.stringify(sent).includes("تجربة"));
   } finally {
     close();
   }

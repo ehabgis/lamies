@@ -31,7 +31,7 @@ const PIT_MS = 1600;
 const TUNNEL_MS = 1700;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export default function GoldJourney({ map, resource, video, onLeave, onToolsHidden }) {
+export default function GoldJourney({ map, resource, video, onLeave, onToolsHidden, onTutor }) {
   const site = resource.locations?.[0];
   const [phase, setPhase] = useState("focus");
   const [beat, setBeat] = useState("map"); // intro: map → pit → tunnel
@@ -335,6 +335,11 @@ export default function GoldJourney({ map, resource, video, onLeave, onToolsHidd
             {phase === "info" && (
               <button type="button" onClick={again}>
                 <ArrowCounterClockwise size={18} weight="bold" aria-hidden="true" /> أعد الرحلة
+              </button>
+            )}
+            {onTutor && (
+              <button type="button" onClick={() => (narrator.stop(), onTutor())}>
+                <RobotGuide style={{ width: 24, height: 26 }} /> المعلم الذكي
               </button>
             )}
             <button

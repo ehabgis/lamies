@@ -418,3 +418,118 @@
     padding-inline: 10px;
   }
 }
+
+/* «المعلم الذكي» for a resource (2026-12-01): same card; the conversation
+   scrolls inside, the question box stays at the foot. */
+.rt-card .rm-head h2 {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.rt-card .rm-head h2 small {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1d63d8;
+}
+.rt-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px;
+}
+.rt-bubble {
+  margin: 0;
+  max-width: 92%;
+  padding: 9px 13px;
+  border-radius: 16px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+.rt-bubble p {
+  margin: 0;
+}
+.rt-bubble small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6b4b10;
+}
+.rt-bubble.is-teacher {
+  align-self: flex-start;
+  background: #eef6ff;
+  color: #0b2a5b;
+  border-start-start-radius: 4px;
+}
+.rt-bubble.is-student {
+  align-self: flex-end;
+  background: linear-gradient(180deg, #2b7bf0, #1452c4);
+  color: #ffffff;
+  border-start-end-radius: 4px;
+}
+.rt-bubble.is-error {
+  background: #fff0ec;
+  color: #8a2c12;
+}
+.rt-bubble.is-error > svg {
+  float: right;
+  margin-inline-end: 6px;
+  margin-top: 4px;
+}
+.rt-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.rt-tools .rm-soft {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+.rt-thinking {
+  color: #4b6584;
+  font-style: normal;
+}
+.rt-form .rm-main {
+  flex: 2 1 140px;
+}
+/* The card's «المعلم الذكي» button: the robot beside the words. */
+.map-shell .site-card-actions .site-card-tutor svg,
+.map-shell .site-card-actions .site-card-tutor .atlas-robot {
+  width: 26px;
+  height: 28px;
+}
+
+/* The consent tick: a plain small checkbox beside its sentence everywhere
+   (some scenes style inputs as wide fields). */
+.read-map-card .rm-consent {
+  flex-direction: row;
+  align-items: flex-start;
+}
+.read-map-card .rm-consent input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: #1d63d8;
+}
+
+/* «المعلم الذكي» buttons in the resource and journey cards: the robot beside
+   the words, on one line. */
+.map-shell button:has(> .atlas-robot):not(#dock-teacher) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.map-shell button:not(#dock-teacher) > .atlas-robot {
+  flex: none;
+}

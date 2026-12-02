@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import { ArrowRight, CheckCircle, Play, XCircle, Drop, Lightbulb } from "phosphor-react";
 import * as narrator from "./narrator";
+import RobotGuide from "../components/Map/RobotGuide";
 import { play } from "./sfx";
 import "./zohr-journey.css";
 
@@ -26,7 +27,7 @@ const QUESTION = "أين يوجد الغاز الطبيعي في هذا المش
 const RIGHT = "أحسنت! يوجد الغاز الطبيعي داخل الصخور تحت قاع البحر.";
 const WRONG = "انظر أسفل القاع وحاول مرة أخرى.";
 
-export default function ZohrJourney({ map, resource, video, onLeave, onToolsHidden }) {
+export default function ZohrJourney({ map, resource, video, onLeave, onToolsHidden, onTutor }) {
   const site = resource.locations?.[0];
   const [phase, setPhase] = useState("flying");
   const [arrived, setArrived] = useState(false);
@@ -233,6 +234,11 @@ export default function ZohrJourney({ map, resource, video, onLeave, onToolsHidd
                 </button>
               )}
             </>
+          )}
+          {onTutor && (
+            <button type="button" className="zohr-back" onClick={() => (back(), onTutor())}>
+              <RobotGuide style={{ width: 24, height: 26 }} /> المعلم الذكي
+            </button>
           )}
           <button type="button" className="zohr-back" onClick={back}>
             <ArrowRight size={18} aria-hidden="true" /> العودة إلى الخريطة

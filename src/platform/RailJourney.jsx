@@ -3,6 +3,7 @@ import L from "leaflet";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Train, Play, Pause, ArrowCounterClockwise, ArrowLeft, CheckCircle, MapPin, Info } from "phosphor-react";
 import { RAIL_LINES, RAIL_NOTE } from "./railLines";
+import RobotGuide from "../components/Map/RobotGuide";
 import { play } from "./sfx";
 import "./rail-journey.css";
 
@@ -47,7 +48,7 @@ function TrainPhoto({ small }) {
 // choose a line → see it with its stations → «ابدأ الرحلة»: a small train runs
 // along it, the map follows, it stops at each main station with a short fact,
 // and at the end «أحسنت!» with «إعادة الرحلة» or «اختر خطًا آخر».
-export default function RailJourney({ map }) {
+export default function RailJourney({ map, onTutor }) {
   const [lineId, setLineId] = useState(null);
   const [phase, setPhase] = useState("choose"); // choose | route | running | paused | station | done
   const [stop, setStop] = useState(0); // index of the station reached last
@@ -280,6 +281,11 @@ export default function RailJourney({ map }) {
               </button>
             ))}
           </div>
+          {onTutor && (
+            <button type="button" className="rj-tutor" onClick={onTutor}>
+          <RobotGuide style={{ width: 24, height: 26 }} /> المعلم الذكي
+        </button>
+          )}
         </div>
       )}
 

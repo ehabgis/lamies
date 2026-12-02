@@ -69,7 +69,7 @@ export function CapitalApproach({ map, site, onArrive }) {
 
 // 4: the card beside the scene: a short definition, «استمع للمعلومة», the
 // question (graded on the server) and «عودة للخريطة».
-export function CapitalCard({ resource, lessonId, question, onBack }) {
+export function CapitalCard({ resource, lessonId, question, onBack, onTutor }) {
   const place = useLessonPlace();
   const [picked, setPicked] = useState(null);
   const [result, setResult] = useState(null);
@@ -109,6 +109,11 @@ export function CapitalCard({ resource, lessonId, question, onBack }) {
         <button type="button" onClick={onBack}>
           <ArrowRight size={20} aria-hidden="true" /> عودة للخريطة
         </button>
+        {onTutor && (
+          <button type="button" className="" onClick={onTutor}>
+          <RobotGuide style={{ width: 24, height: 26 }} /> المعلم الذكي
+        </button>
+        )}
       </section>
       {question && (
         <section className="ct-question" aria-live="polite">

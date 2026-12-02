@@ -32,7 +32,7 @@ export function ToshkaView({ map, view }) {
   return null;
 }
 
-export function ToshkaCard({ resource, view, onFields, onArea, onCloseHint }) {
+export function ToshkaCard({ resource, view, onFields, onArea, onCloseHint, onTutor }) {
   return (
     <>
       <aside className="tk-card" aria-label={resource.label}>
@@ -47,6 +47,11 @@ export function ToshkaCard({ resource, view, onFields, onArea, onCloseHint }) {
         <button type="button" className="tk-soft" onClick={onArea}>
           عرض المنطقة كاملة <CornersOut size={20} aria-hidden="true" />
         </button>
+        {onTutor && (
+          <button type="button" className="tk-soft" onClick={onTutor}>
+          <RobotGuide style={{ width: 24, height: 26 }} /> المعلم الذكي
+        </button>
+        )}
         <small>
           <Info size={14} aria-hidden="true" /> صور أقمار صناعية حقيقية. لا تتوفر حدود موثّقة للمشروع، لذلك لا نرسم إطارًا حوله.
         </small>

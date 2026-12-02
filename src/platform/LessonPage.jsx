@@ -58,6 +58,7 @@ import ExplorerChip from "./ExplorerChip";
 import RailJourney from "./RailJourney";
 import MapTeacher, { MeasureLine, DirectionLayer } from "./MapTeacher";
 import ReadMap, { ReadMapLayer, ReadMapIcon } from "./ReadMap";
+import ResourceTutor from "./ResourceTutor";
 import { ToshkaView, ToshkaCard, TOSHKA_ID, TOSHKA_HELPS } from "./ToshkaTour";
 import { ReservoirApproach, ReservoirVideo, RESERVOIR_ID, RESERVOIR_CAMERA } from "./ReservoirTour";
 import GalalaJourney, { GALALA_ID } from "./GalalaJourney";
@@ -159,11 +160,18 @@ export default function LessonPage({ demo = false }) {
   const [infoOpen, setInfoOpen] = useState(false);
   // «اقرأ الخريطة معي»: its card takes the resource card's place; the stage's places on the map.
   const [readMap, setReadMap] = useState(false);
+  // «المعلم الذكي» for the chosen resource: its card also takes the resource card's place.
+  const [tutorOpen, setTutorOpen] = useState(false);
   const [readFocus, setReadFocus] = useState(null);
   // One side card at a time: while it is open the resource card stays closed.
   useEffect(() => {
     if (readMap && infoOpen) setInfoOpen(false);
   }, [readMap, infoOpen]);
+  // Choosing another resource from the key while the tutor is open: the tutor
+  // follows it (its card stays; the info card does not open over it).
+  useEffect(() => {
+    if (tutorOpen && infoOpen) setInfoOpen(false);
+  }, [tutorOpen, infoOpen]);
   const [hello, setHello] = useState(true);
   const [helloTalking, setHelloTalking] = useState(false);
   const [keyGlow, setKeyGlow] = useState(false);
@@ -283,6 +291,10 @@ export default function LessonPage({ demo = false }) {
     [stateReady, setStateReady] = useState(false);
   // The bundled lessons (and their journeys, activities and book) open the
   // same way in the visitor's sample and in a student's classroom.
+  // No resource chosen (e.g. «عرض الجميع»): the resource tutor closes too.
+  useEffect(() => {
+    if (!resource) setTutorOpen(false);
+  }, [resource]);
   const rich = demo || Boolean(lesson?.bundled);
   const place = demo ? "/demo" : "/classroom";
   useEffect(() => {
@@ -590,9 +602,20 @@ export default function LessonPage({ demo = false }) {
     setIndex(Math.max(0, list.indexOf(q)));
     openLearning("activities");
   }
+  // «المعلم الذكي» about the chosen resource, from its card or its journey's card.
+  function openTutor() {
+    play("open");
+    narrator.stop();
+    setInfoOpen(false);
+    setTeacher(false);
+    setReadMap(false);
+    setProgressOpen(false);
+    setTutorOpen(true);
+  }
   function openLearning(kind) {
     setProgressOpen(false);
     setReadMap(false);
+    setTutorOpen(false);
     play("open");
     // One learning panel at a time: questions/activities replace the smart
     // teacher (its conversation is kept), as the teacher button closes them.
@@ -751,10 +774,10 @@ export default function LessonPage({ demo = false }) {
               </button>
             )}
             <button
-              className="p-secondary"
-              onClick={() => ai("explain", `اشرح لي ببساطة معلومة عن ${resource.label}`)}
+              className="p-secondary site-card-tutor"
+              onClick={openTutor}
             >
-              <ChatCircle size={20} aria-hidden="true" /> اشرح لي ببساطة
+              <RobotGuide style={{ width: 26, height: 28 }} /> المعلم الذكي
             </button>
           </div>
           <button
@@ -1147,7 +1170,7 @@ export default function LessonPage({ demo = false }) {
             hideRail={railTrip || Boolean(capital) || Boolean(toshka) || Boolean(galala)}
             overlay={(map) => (
               <>
-                {railTrip && <RailJourney map={map} />}
+                {railTrip && <RailJourney map={map} onTutor={openTutor} />}
                 {capital?.phase === "approach" && (
                   <CapitalApproach
                     map={map}
@@ -1166,6 +1189,10 @@ export default function LessonPage({ demo = false }) {
                     resource={resource}
                     video={resource.locations?.[0]?.media?.video || null}
                     onLeave={() => setGalala(null)}
+                    onTutor={() => {
+                      setGalala(null);
+                      openTutor();
+                    }}
                     onToolsHidden={setToolsHidden}
                   />
                 )}
@@ -1178,6 +1205,11 @@ export default function LessonPage({ demo = false }) {
                     onLeave={() => {
                       setGold(null);
                       setLocation(null);
+                    }}
+                    onTutor={() => {
+                      setGold(null);
+                      setLocation(null);
+                      openTutor();
                     }}
                     onToolsHidden={setToolsHidden}
                   />
@@ -1192,6 +1224,10 @@ export default function LessonPage({ demo = false }) {
                       setZohr(null);
                       setLocation(null);
                       setInfoOpen(true);
+                    }}
+                    onTutor={() => {
+                      setZohr(null);
+                      openTutor();
                     }}
                     onToolsHidden={setToolsHidden}
                   />
@@ -1324,8 +1360,9 @@ export default function LessonPage({ demo = false }) {
               }}
             />
           )}
-          {toshka && !teacher && resource && (
+          {toshka && !teacher && !tutorOpen && resource && (
             <ToshkaCard
+              onTutor={openTutor}
               resource={resource}
               view={toshka}
               onFields={() => (play("open"), setToshka({ mode: "fields", nonce: Date.now(), hint: true }))}
@@ -1363,7 +1400,11 @@ export default function LessonPage({ demo = false }) {
               <Suspense fallback={<div className="site-3d-inline site-3d-loading" role="status">نجهّز المشهد…</div>}>
                 <Site3DView inline site={capital.site} startZoom={capital.zoom - 1} onClose={() => setCapital(null)} />
               </Suspense>
-              <CapitalCard
+              {!tutorOpen && <CapitalCard
+                onTutor={() => {
+                  if (resource?.id !== capital.site.resource.id) setResource(capital.site.resource);
+                  openTutor();
+                }}
                 resource={capital.site.resource}
                 lessonId={id}
                 question={questions.find((q) => q.id === CAPITAL_QUESTION)}
@@ -1371,7 +1412,7 @@ export default function LessonPage({ demo = false }) {
                   setCapital(null);
                   setFocusRequest({ siteId: capital.site.id, nonce: Date.now() });
                 }}
-              />
+              />}
             </>
           )}
           {videoOpen && resource && (
@@ -1382,6 +1423,20 @@ export default function LessonPage({ demo = false }) {
             />
           )}
         </section>
+        {tutorOpen && resource && !readMap && (
+          <ResourceTutor
+            key={`${id}-${resource.id}`}
+            lessonId={id}
+            demo={demo || preview}
+            resource={resource}
+            onClose={() => {
+              setTutorOpen(false);
+              // Back to the resource card, unless a scene (capital, Toshka, rail) is showing.
+              if (!capital && !toshka && !railTrip) setInfoOpen(true);
+              requestAnimationFrame(() => document.querySelector(".site-card-tutor")?.focus({ preventScroll: true }));
+            }}
+          />
+        )}
         {readMap && (
           <ReadMap
             lessonId={id}
@@ -1492,6 +1547,7 @@ export default function LessonPage({ demo = false }) {
               setModal(null);
               setTeacher(false);
               setReadMap(false);
+              setTutorOpen(false);
               setLegendOpen(false);
               setInfoOpen(false);
               setProgressOpen((v) => !v);
@@ -1573,6 +1629,7 @@ export default function LessonPage({ demo = false }) {
                 setInfoOpen(false);
                 // The compass sits where the key opens; the key stays one tap away.
                 if (!readMap) setLegendOpen(false);
+                setTutorOpen(false);
                 setReadMap((v) => !v);
               }}
             >
@@ -1589,6 +1646,7 @@ export default function LessonPage({ demo = false }) {
               setModal(null);
               setInfoOpen(false);
               setReadMap(false);
+              setTutorOpen(false);
               setProgressOpen(false);
               setTeacher((v) => !v);
             }}

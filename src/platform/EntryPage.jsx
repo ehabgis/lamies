@@ -44,6 +44,8 @@ import WelcomeArt from "./WelcomeArt";
 import AppBar from "./AppBar";
 import { readAchievements, JOURNEYS } from "./achievements";
 import { LESSONS_HREF } from "./links";
+import { openStudentLearning } from "./startStudent";
+import { DEFAULT_CURRICULUM } from "./defaultCurriculum";
 
 // The start page (approved design, 2026-12-03): the programme's name and logo
 // once, the explorer and robot by the turning globe, the sign-in card, the
@@ -116,7 +118,8 @@ export default function EntryPage() {
     try {
       const result = await api(`/auth/${mode}`, { method: "POST", body });
       setUser(result.user);
-      navigate(homeOf(result.user));
+      // A student goes straight into their unit (V5.1.1); others to their page.
+      navigate(result.user.role === "student" ? await openStudentLearning(result.user, setUser) : homeOf(result.user));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -147,7 +150,8 @@ export default function EntryPage() {
   function continueLearning() {
     if (user) {
       play("open");
-      navigate(homeOf(user));
+      if (user.role === "student") openStudentLearning(user, setUser).then((href) => navigate(href));
+      else navigate(homeOf(user));
       return;
     }
     if (String(guest.name || "").trim()) goGuest();
@@ -350,7 +354,19 @@ export default function EntryPage() {
                 </div>
               )}
               {progress.lesson && (
-                <Link className="h5-now" to={progress.lesson.href} onClick={enter(progress.lesson.href)}>
+                <Link
+                  className="h5-now"
+                  to={progress.lesson.href}
+                  onClick={
+                    user?.role === "student"
+                      ? (e) => {
+                          // The same start as «أكمل التعلّم»: the saved lesson, or the unit's first.
+                          e.preventDefault();
+                          openStudentLearning(user, setUser).then((href) => navigate(href));
+                        }
+                      : enter(progress.lesson.href)
+                  }
+                >
                   <span>
                     <small>
                       <BookOpen size={15} aria-hidden="true" /> الدرس الحالي
@@ -523,12 +539,13 @@ function progressOf(user, server, a) {
       LESSON_IDS.reduce((s, id) => s + (byId[id]?.completed ? 100 : Math.min(100, byId[id]?.percent || 0)), 0) / LESSON_IDS.length,
     );
     // The lesson the student last worked on opens in their classroom; before
-    // any lesson, «رحلتي» lets them choose their grade and lesson first.
+    // any lesson, the first lesson of the default unit (defaultCurriculum.js).
     const last = server.lastLessonId;
     const title = server.lessons.find((l) => l.lessonId === last)?.title;
+    const first = DEFAULT_CURRICULUM.firstLessonId;
     const lesson = last
       ? { title: title || lessonTitle(last), href: `/classroom/${last}` }
-      : { title: lessonTitle(LESSON_IDS[0]), href: "/journey" };
+      : { title: lessonTitle(first), href: `/classroom/${first}` };
     return { percent, lesson };
   }
   // A guest: the journeys saved on this device.

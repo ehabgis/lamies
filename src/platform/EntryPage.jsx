@@ -46,6 +46,7 @@ import { readAchievements, JOURNEYS } from "./achievements";
 import { LESSONS_HREF } from "./links";
 import { openStudentLearning } from "./startStudent";
 import { DEFAULT_CURRICULUM } from "./defaultCurriculum";
+import { returnAfterSignIn } from "./signInReturn";
 
 // The start page (approved design, 2026-12-03): the programme's name and logo
 // once, the explorer and robot by the turning globe, the sign-in card, the
@@ -93,8 +94,12 @@ export default function EntryPage() {
     field?.scrollIntoView({ block: "center", behavior: "smooth" });
     field?.focus({ preventScroll: true });
   };
+  // The admin dashboard, when a guarded page sent a signed-out visitor here
+  // (V5.1.2): after signing in, staff go back to it.
+  const returnTo = useRef(location.state?.from || null);
   useEffect(() => {
     const want = location.state?.account;
+    if (location.state?.from) returnTo.current = location.state.from;
     if (!want || user) return;
     if (want === "register") setRegisterOpen(true);
     else requestAnimationFrame(focusLogin);
@@ -119,7 +124,12 @@ export default function EntryPage() {
       const result = await api(`/auth/${mode}`, { method: "POST", body });
       setUser(result.user);
       // A student goes straight into their unit (V5.1.1); others to their page.
-      navigate(result.user.role === "student" ? await openStudentLearning(result.user, setUser) : homeOf(result.user));
+      const back = returnAfterSignIn(result.user, returnTo.current);
+      returnTo.current = null;
+      navigate(
+        back ||
+          (result.user.role === "student" ? await openStudentLearning(result.user, setUser) : homeOf(result.user)),
+      );
     } catch (e) {
       setError(e.message);
     } finally {

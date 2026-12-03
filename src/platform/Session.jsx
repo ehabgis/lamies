@@ -3,6 +3,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import { api, clearCsrf, onSessionMismatch, onUnauthorized } from "./api";
 import { chooseAccount } from "./guestProfile";
 import { resetPrivateState, setIdentity } from "./privateState";
+import { guardTarget } from "./signInReturn";
 const Context = createContext(null);
 // How often a tab coming back into view checks that it is still the same account.
 const RECHECK_MS = 15000;
@@ -111,8 +112,7 @@ export function AccountGuard({ admin = false }) {
         <button onClick={refresh}>إعادة المحاولة</button>
       </div>
     );
-  if (!user) return <Navigate to="/" replace />;
-  if (admin && !["super_admin", "content_admin", "teacher"].includes(user.role))
-    return <Navigate to="/journey" replace />;
+  const target = guardTarget(user, { admin });
+  if (target) return <Navigate to={target.to} state={target.state} replace />;
   return <Outlet />;
 }

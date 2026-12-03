@@ -14,6 +14,7 @@ import Shell from "./Shell";
 import { play } from "./sfx";
 import { api } from "./api";
 import { useSession } from "./Session";
+import { DEFAULT_CURRICULUM, studentStart } from "./defaultCurriculum";
 import "./journey-workspace.css";
 import "./platform-polish.css";
 import "./journey-tiles.css";
@@ -84,14 +85,26 @@ export default function JourneyPage({ demo = false }) {
         const g = useSample && catalog.nodes.find((n) => n.id === params.get("grade"));
         const t = g && catalog.nodes.find((n) => n.id === params.get("term") && n.parentId === g.id);
         const y = t && catalog.nodes.find((n) => n.kind === "year" && n.parentId === t.id);
+        // A student without a usable grade and term gets the default
+        // curriculum (defaultCurriculum.js) instead of a required first step.
+        const start = !useSample && user?.role === "student" ? studentStart({ user, nodes: catalog.nodes, progress: p }) : null;
+        const d = DEFAULT_CURRICULUM;
         if (g && t && y) {
           const u = catalog.nodes.find((n) => n.id === params.get("unit") && n.kind === "unit");
           setSelection({ yearTitle: y.title, stageId: g.parentId, gradeId: g.id, termId: t.id, ...(u ? { unitId: u.id } : {}) });
           setStep(1);
+        } else if (start?.enroll) {
+          const dy = catalog.nodes.find((n) => n.id === d.yearId);
+          setSelection({ ...start.enroll, yearTitle: dy.title, unitId: d.unitId });
+          setStep(1);
+          // Saved like a choice made here; the server validates it.
+          api("/enrollment", { method: "PUT", body: start.enroll })
+            .then((r) => active && r.user && setUser(r.user))
+            .catch(() => {});
         } else if (year) {
           // A saved grade and term (still published) opens straight on the
           // units; the first step stays one click away to change them.
-          setSelection({ ...enrolled, yearTitle: year.title });
+          setSelection({ ...enrolled, yearTitle: year.title, ...(enrolled.yearId === d.yearId ? { unitId: d.unitId } : {}) });
           setStep(1);
         } else {
           setSelection({});
@@ -308,8 +321,10 @@ export default function JourneyPage({ demo = false }) {
                 <div className="journey-notice" role="status">
                   <Info size={22} aria-hidden="true" />
                   <p>
-                    لم تُنشر دروس لحسابك بعد. اختر صفك وفصلك ليُحفظا، وستظهر دروسك
-                    هنا بعد أن يراجعها المعلم وينشرها. حتى ذلك الحين{" "}
+                    {user?.enrollment
+                      ? "لم تُنشر دروس لحسابك بعد. صفك وفصلك محفوظان، وستظهر دروسك هنا بعد أن يراجعها المعلم وينشرها."
+                      : "لم تُنشر دروس لحسابك بعد. اختر صفك وفصلك ليُحفظا، وستظهر دروسك هنا بعد أن يراجعها المعلم وينشرها."}{" "}
+                    حتى ذلك الحين{" "}
                     <Link to="/explore">جرّب الرحلة التجريبية</Link>.
                   </p>
                 </div>

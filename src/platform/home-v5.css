@@ -50,11 +50,19 @@
 }
 .h5-main {
   box-sizing: border-box;
-  width: min(100%, 1760px);
+  width: min(100%, 1880px);
   margin: 0 auto;
   padding: clamp(14px, 2.6vh, 32px) clamp(16px, 3vw, 52px) clamp(14px, 2.2vh, 28px);
   display: grid;
   gap: var(--gap);
+}
+/* On a desktop the page fills the screen, the spare height shared above and
+   below rather than left at the bottom. */
+@media (min-width: 1025px) {
+  .h5-main {
+    min-height: 100dvh;
+    align-content: center;
+  }
 }
 
 /* ------------------------------------------------------------ hero */
@@ -220,17 +228,17 @@
 }
 .h5-books {
   position: absolute;
-  left: -16%;
-  bottom: -2%;
-  width: 30%;
+  left: -9%;
+  bottom: -1%;
+  width: 27%;
   height: auto;
   filter: drop-shadow(0 6px 8px rgb(10 40 100 / 0.14));
 }
 .h5-pencils {
   position: absolute;
-  right: -11%;
+  right: -7%;
   bottom: 0;
-  width: 10%;
+  width: 12%;
   height: auto;
 }
 .h5-listen {
@@ -295,6 +303,14 @@
 .h5-field:focus-within {
   border-color: #4b8ff2;
   box-shadow: 0 0 0 4px rgb(75 143 242 / 0.15);
+}
+/* The ring goes round the whole rounded field, not the bare input. */
+.home5 .h5-field input:focus-visible {
+  outline: none;
+}
+.h5-field:has(input:focus-visible) {
+  outline: 3px solid #1a73ff;
+  outline-offset: 2px;
 }
 .h5-field-icon {
   flex: none;
@@ -1031,7 +1047,7 @@
     gap: 3px;
   }
   .h5-card img {
-    height: 58px;
+    height: 66px;
   }
   .h5-card-text {
     font-size: 14px;

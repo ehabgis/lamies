@@ -28,6 +28,7 @@ import {
   Waves,
   Recycle,
   BookBookmark,
+  House,
 } from "phosphor-react";
 import * as narrator from "./narrator";
 import Shell, { PlatformNavigation } from "./Shell";
@@ -37,6 +38,7 @@ import LearningDrawer from "./LearningDrawer";
 import EsriLessonMap from "./EsriLessonMap";
 import "./map-workspace.css";
 import "./map-studio.css";
+import "./map-home.css";
 import "./map-polish.css";
 import "./map-ux.css";
 import "./map-header.css";
@@ -1100,6 +1102,20 @@ export default function LessonPage({ demo = false }) {
           </button>
           <button className="map-reset-all" onClick={showAll} title="عرض جميع الموارد وإعادة الخريطة إلى مصر كاملة">
             <Compass size={21} /><span className="ux-long">عرض الجميع</span><span className="ux-short" aria-hidden="true">الكل</span>
+          </button>
+          {/* Back to the start page inside the app (no reload, the session and
+              saved progress stay); «الكل» above still resets the map. */}
+          <button
+            type="button"
+            className="map-home-btn"
+            aria-label="الصفحة الرئيسية"
+            data-tip="الصفحة الرئيسية"
+            onClick={() => {
+              narrator.stop();
+              navigate("/");
+            }}
+          >
+            <House size={22} weight="bold" aria-hidden="true" />
           </button>
           </div>
         </div>

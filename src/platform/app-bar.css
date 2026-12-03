@@ -1,0 +1,222 @@
+/* The compact top bar and account menu (V5.1, 2026-12-03). RTL: the logo
+   sits on the right, the name in the middle, the account on the left. */
+.lm-appbar {
+  --lm-navy: #0a124b;
+  --lm-blue: #075be8;
+  position: relative;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 58px;
+  padding: calc(5px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 5px max(10px, env(safe-area-inset-left, 0px));
+  background: #ffffff;
+  border-bottom: 1px solid #e3eaf5;
+  box-shadow: 0 2px 10px rgba(10, 18, 75, 0.05);
+  font-family: Cairo, system-ui, sans-serif;
+  color: var(--lm-navy);
+}
+.lm-appbar.is-mobile-only {
+  display: none;
+}
+/* Over the lesson's title bar (z-index 1600) so the menu opens above it. */
+.map-shell > .lm-appbar {
+  z-index: 1700;
+}
+@media (max-width: 640px) {
+  .lm-appbar.is-mobile-only {
+    display: grid;
+  }
+}
+.lm-appbar-logo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.lm-appbar-title {
+  overflow: hidden;
+  min-width: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(15px, 4.4vw, 19px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.lm-appbar-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lm-appbar .lm-appbar-btn {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid #d6e3f7;
+  border-radius: 50%;
+  background: #f3f8ff;
+  color: var(--lm-blue);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.lm-appbar .lm-appbar-btn:hover {
+  border-color: var(--lm-blue);
+  background: #e7f0ff;
+}
+.lm-appbar .lm-appbar-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lm-appbar a:focus-visible,
+.lm-appbar button:focus-visible {
+  outline: 3px solid #1a73ff;
+  outline-offset: 2px;
+}
+.lm-account {
+  position: relative;
+}
+.lm-account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: -2px;
+  z-index: 70;
+  display: grid;
+  gap: 2px;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 20px));
+  padding: 8px;
+  border: 1px solid #e0e8f4;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(10, 18, 75, 0.16);
+  text-align: start;
+  animation: lm-menu-in 0.14s ease-out;
+}
+@keyframes lm-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.lm-account-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 6px 6px 10px;
+  border-bottom: 1px solid #eef2f8;
+}
+.lm-account-head b {
+  display: block;
+  overflow: hidden;
+  max-width: 200px;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-account-head small {
+  display: block;
+  color: #5b6685;
+  font-size: 13px;
+}
+.lm-account-pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #eaf2ff;
+  color: var(--lm-blue);
+}
+.lm-account-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lm-account-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--lm-navy);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  text-align: start;
+}
+.lm-account-menu button svg {
+  flex: none;
+  color: var(--lm-blue);
+}
+.lm-account-menu button:hover,
+.lm-account-menu button:focus-visible {
+  background: #eef5ff;
+}
+.lm-account-menu button:focus-visible {
+  outline: 2px solid #1a73ff;
+  outline-offset: -2px;
+}
+.lm-account-menu .is-out {
+  margin-top: 4px;
+  border-top: 1px solid #eef2f8;
+  border-radius: 0 0 10px 10px;
+}
+.lm-account-menu .is-out,
+.lm-account-menu .is-out svg {
+  color: #b3261e;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lm-account-menu {
+    animation: none;
+  }
+  .lm-appbar .lm-appbar-btn {
+    transition: none;
+  }
+}
+
+/* On a phone the bar takes over from the stacked rows it replaces. */
+@media (max-width: 640px) {
+  .lamis-platform:has(> .lm-appbar.is-mobile-only) > .platform-header {
+    display: none;
+  }
+  .map-shell .map-header-v2 .map-brand,
+  .map-shell .map-header-v2 .explorer-chip {
+    display: none;
+  }
+  /* The bar shows the name and logo; the page heading stays for screen
+     readers only, so the name is not said twice on screen. */
+  .home5:has(> .lm-appbar) .h5-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

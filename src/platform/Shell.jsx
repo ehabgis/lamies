@@ -3,6 +3,7 @@ import { BookOpen, Compass, SignOut, Star, Gear } from "phosphor-react";
 import { useSession } from "./Session";
 import BrandMark from "./BrandMark";
 import ParentLinkButton from "./ParentLinkButton";
+import AppBar from "./AppBar";
 export default function Shell({
   children,
   mapPage = false,
@@ -17,6 +18,8 @@ export default function Shell({
       <a className="platform-skip" href="#platform-main">
         تخطّ إلى المحتوى
       </a>
+      {/* Phones: one compact bar; the rows below stay for wider screens. */}
+      <AppBar mobileOnly sound={mapPage} />
       {!mapPage && (
         <header className="platform-header">
           <Link className="platform-brand" to={user ? "/journey" : "/"}>

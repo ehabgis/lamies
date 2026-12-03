@@ -105,3 +105,25 @@ export function savedProgress() {
   } catch {}
   return null;
 }
+
+// The picture beside the name (boy or girl), kept on this device with the
+// name; the start page and the account menu read it.
+const AVATARS = "lamis.avatars.v1";
+export function rememberAvatar(name, kind) {
+  const key = nameKey(name);
+  if (!key) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(AVATARS) || "{}");
+    all[key] = kind;
+    localStorage.setItem(AVATARS, JSON.stringify(all));
+  } catch {}
+}
+export function avatarFor(name) {
+  const key = nameKey(name);
+  if (!key) return null;
+  try {
+    return JSON.parse(localStorage.getItem(AVATARS) || "{}")[key] || null;
+  } catch {
+    return null;
+  }
+}

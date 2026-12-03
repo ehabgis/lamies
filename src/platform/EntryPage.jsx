@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   User,
@@ -39,8 +39,9 @@ import { useSession } from "./Session";
 import BrandMark from "./BrandMark";
 import { play } from "./sfx";
 import * as narrator from "./narrator";
-import { loadGuest, saveGuest, nameKey } from "./guestProfile";
+import { loadGuest, saveGuest, rememberAvatar, avatarFor } from "./guestProfile";
 import WelcomeArt from "./WelcomeArt";
+import AppBar from "./AppBar";
 import { readAchievements, JOURNEYS } from "./achievements";
 import { LESSONS_HREF } from "./links";
 
@@ -58,6 +59,7 @@ const WELCOME = "أهلًا بك في الخرائط التعليمية الذك
 export default function EntryPage() {
   const { setUser, user, logout } = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -82,6 +84,20 @@ export default function EntryPage() {
       clearTimeout(h);
     };
   }, []);
+  // The phone's account menu (AppBar) on another page asks for the sign-in
+  // field or the new-account window here.
+  const focusLogin = () => {
+    const field = document.querySelector('.h5-login input[name="username"]');
+    field?.scrollIntoView({ block: "center", behavior: "smooth" });
+    field?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    const want = location.state?.account;
+    if (!want || user) return;
+    if (want === "register") setRegisterOpen(true);
+    else requestAnimationFrame(focusLogin);
+    navigate(".", { replace: true, state: null });
+  }, [location.state]);
   useEffect(() => {
     setServer(null);
     if (user?.role !== "student") return undefined;
@@ -167,6 +183,7 @@ export default function EntryPage() {
 
   return (
     <div className="home5" dir="rtl">
+      <AppBar mobileOnly onLogin={focusLogin} onRegister={() => setRegisterOpen(true)} />
       <main className="h5-main">
         {/* ---------------------------------------------------- hero */}
         <section className="h5-hero" aria-labelledby="h5-title">
@@ -505,11 +522,14 @@ function progressOf(user, server, a) {
     const percent = Math.round(
       LESSON_IDS.reduce((s, id) => s + (byId[id]?.completed ? 100 : Math.min(100, byId[id]?.percent || 0)), 0) / LESSON_IDS.length,
     );
-    const id =
-      (server.lastLessonId && LESSON_IDS.includes(server.lastLessonId) && !byId[server.lastLessonId]?.completed
-        ? server.lastLessonId
-        : LESSON_IDS.find((x) => !byId[x]?.completed)) || server.lastLessonId || LESSON_IDS[0];
-    return { percent, lesson: { title: lessonTitle(id), href: `/classroom/${id}` } };
+    // The lesson the student last worked on opens in their classroom; before
+    // any lesson, «رحلتي» lets them choose their grade and lesson first.
+    const last = server.lastLessonId;
+    const title = server.lessons.find((l) => l.lessonId === last)?.title;
+    const lesson = last
+      ? { title: title || lessonTitle(last), href: `/classroom/${last}` }
+      : { title: lessonTitle(LESSON_IDS[0]), href: "/journey" };
+    return { percent, lesson };
   }
   // A guest: the journeys saved on this device.
   const percent = Math.round(
@@ -624,28 +644,38 @@ function RegisterDialog({ busy, error, onClose, onSubmit }) {
   );
 }
 
-// Two books under the explorer's arm, as in the approved picture.
+// Two books under the explorer's arm, drawn in the approved picture's style:
+// a blue book on a yellow one, rounded covers with a light top edge, two
+// bands on the spine and a white page block with soft shading.
+const Book = ({ y, w, x, light, mid, dark, band, id }) => (
+  <g>
+    <linearGradient id={`${id}-c`} x1="0" y1="0" x2="0" y2="1">
+      <stop stopColor={light} />
+      <stop offset=".55" stopColor={mid} />
+      <stop offset="1" stopColor={dark} />
+    </linearGradient>
+    <linearGradient id={`${id}-p`} x1="0" y1="0" x2="0" y2="1">
+      <stop stopColor="#ffffff" />
+      <stop offset="1" stopColor="#dfe6f0" />
+    </linearGradient>
+    <rect x={x} y={y} width={w} height="27" rx="8" fill={`url(#${id}-c)`} />
+    <rect x={x + 3} y={y + 1.5} width={w - 8} height="3.2" rx="1.6" fill="#fff" opacity=".35" />
+    <rect x={x + 38} y={y + 5} width={w - 42} height="17" rx="3.5" fill={`url(#${id}-p)`} />
+    <path
+      d={`M${x + 42} ${y + 9.5}h${w - 50}M${x + 42} ${y + 13.5}h${w - 50}M${x + 42} ${y + 17.5}h${w - 50}`}
+      stroke="#cfd8e6"
+      strokeWidth=".8"
+    />
+    <rect x={x + 10} y={y} width="3" height="27" fill={band} opacity=".9" />
+    <rect x={x + 16} y={y} width="3" height="27" fill={band} opacity=".9" />
+    <rect x={x} y={y + 22} width={w} height="5" rx="2.5" fill={dark} opacity=".55" />
+  </g>
+);
 const BooksArt = () => (
   <svg className="h5-books" viewBox="0 0 140 64" aria-hidden="true">
-    <defs>
-      <linearGradient id="h5-bk-y" x1="0" y1="0" x2="0" y2="1">
-        <stop stopColor="#ffd84a" />
-        <stop offset="1" stopColor="#f2a90c" />
-      </linearGradient>
-      <linearGradient id="h5-bk-b" x1="0" y1="0" x2="0" y2="1">
-        <stop stopColor="#3f9bff" />
-        <stop offset="1" stopColor="#1557d6" />
-      </linearGradient>
-    </defs>
-    <ellipse cx="70" cy="60" rx="66" ry="4" fill="#0a2a6b" opacity=".12" />
-    <rect x="4" y="34" width="132" height="24" rx="6" fill="url(#h5-bk-y)" />
-    <rect x="44" y="38" width="88" height="16" rx="3" fill="#fffdf6" />
-    <path d="M44 42h88M44 46h88M44 50h88" stroke="#eadfc4" strokeWidth="1" />
-    <path d="M14 34v24M20 34v24" stroke="#ffe99a" strokeWidth="2.2" />
-    <rect x="10" y="8" width="120" height="26" rx="6" fill="url(#h5-bk-b)" />
-    <rect x="48" y="12" width="78" height="18" rx="3" fill="#fbfdff" />
-    <path d="M48 17h78M48 21h78M48 25h78" stroke="#d7e3f4" strokeWidth="1" />
-    <path d="M20 8v26M26 8v26" stroke="#a9d2ff" strokeWidth="2.2" />
+    <ellipse cx="70" cy="60" rx="64" ry="3.6" fill="#0a2a6b" opacity=".14" />
+    <Book id="h5-bk-y" x={3} y={31} w={132} light="#ffe46b" mid="#ffc21f" dark="#e09a00" band="#fff1b3" />
+    <Book id="h5-bk-b" x={9} y={5} w={122} light="#5cb2ff" mid="#2384f5" dark="#0b4fc9" band="#bfe0ff" />
   </svg>
 );
 
@@ -663,25 +693,6 @@ const STATUS = { new: "لم تبدأ", active: "قيد الاستكشاف", done
 // The picture beside the name: the child picks a boy or a girl (a name alone
 // can be either: نور، ملك). The choice is kept on this device with the name,
 // so it comes back next time.
-const AVATARS = "lamis.avatars.v1";
-function rememberAvatar(name, kind) {
-  const key = nameKey(name);
-  if (!key) return;
-  try {
-    const all = JSON.parse(localStorage.getItem(AVATARS) || "{}");
-    all[key] = kind;
-    localStorage.setItem(AVATARS, JSON.stringify(all));
-  } catch {}
-}
-function avatarFor(name) {
-  const key = nameKey(name);
-  if (!key) return null;
-  try {
-    return JSON.parse(localStorage.getItem(AVATARS) || "{}")[key] || null;
-  } catch {
-    return null;
-  }
-}
 // The boy is the painted explorer. The girl uses /welcome/kid-girl.webp when
 // that painting is added; until then a simple drawing stands in for it.
 function Avatar({ kind, small }) {

@@ -1,0 +1,62 @@
+/* «الصفحة الرئيسية» on the interactive map (V5.1, 2026-12-03): a round
+   44 px button beside «الكل», with a tooltip beside it (over the open
+   map, clear of the zoom buttons) on devices that hover. */
+.map-shell .map-sidebar-handles button.map-home-btn {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 !important;
+  border: 1px solid #bdd8e8;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #075be8;
+  box-shadow: 0 4px 12px rgba(19, 59, 92, 0.12);
+  cursor: pointer;
+}
+.map-shell .map-sidebar-handles button.map-home-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.map-shell .map-sidebar-handles button.map-home-btn:hover {
+  border-color: #075be8;
+  background: #eef5ff;
+}
+.map-shell .map-sidebar-handles button.map-home-btn:focus-visible {
+  outline: 3px solid #1a73ff;
+  outline-offset: 2px;
+}
+.map-home-btn::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  z-index: 5;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #0a124b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease;
+}
+@media (hover: hover) {
+  .map-home-btn:hover::after,
+  .map-home-btn:focus-visible::after {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-home-btn::after {
+    transition: none;
+  }
+}

@@ -1,39 +1,31 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import {
   BookOpen,
-  ClipboardText,
   CheckCircle,
-  PuzzlePiece,
   ChartBar,
   Clock,
   Info,
-  Drop,
-  Diamond,
-  Buildings,
   CircleNotch,
   Medal,
-  SignOut,
   UserPlus,
   Users,
-  User,
   Eye,
   EyeSlash,
-  ArrowRight,
   LinkSimple,
-  WarningCircle,
   Trophy,
   CalendarBlank,
   ListBullets,
+  Lightbulb,
   X,
 } from "phosphor-react";
 import { api } from "./api";
 import { useSession } from "./Session";
-import BrandMark from "./BrandMark";
+import AppBar from "./AppBar";
+import { currentLesson, helpTips, pct } from "./parentTips";
 import RobotGuide from "../components/Map/RobotGuide";
 import "./parent.css";
+import "./parent-dashboard.css";
 
-const LESSON_ICON = { "lesson-1": Diamond, "lesson-2": Drop, "lesson-3": Buildings };
 const STATUS = {
   done: { label: "مكتمل", Icon: CheckCircle },
   active: { label: "قيد التعلم", Icon: CircleNotch },
@@ -56,8 +48,7 @@ const when = (t) => {
 // Parent area, all inside the app: the portal (sign in / create account),
 // «إضافة ابني» with a check of the child's name, then «متابعة تقدم طفلك».
 export default function ParentPage() {
-  const { user, loading, logout } = useSession();
-  const navigate = useNavigate();
+  const { user, loading } = useSession();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [childId, setChildId] = useState(null);
@@ -80,18 +71,14 @@ export default function ParentPage() {
   // replaces a student's session on a shared device.
   if (!user || user.role !== "parent")
     return (
-      <Shell back>
+      <Shell>
         <Portal other={user} />
       </Shell>
     );
 
-  const signOut = async () => {
-    await logout();
-    navigate("/");
-  };
   if (error)
     return (
-      <Shell user={user} onSignOut={signOut}>
+      <Shell>
         <p className="pr-empty" role="alert">
           تعذر تحميل التقدم. {error}
         </p>
@@ -99,7 +86,7 @@ export default function ParentPage() {
     );
   if (!data)
     return (
-      <Shell user={user} onSignOut={signOut}>
+      <Shell>
         <p className="pr-empty" role="status">
           نجمع تقدم طفلك…
         </p>
@@ -107,7 +94,7 @@ export default function ParentPage() {
     );
   if (!data.children.length || adding)
     return (
-      <Shell user={user} onSignOut={signOut}>
+      <Shell>
         <AddChild
           canGoBack={data.children.length > 0}
           onBack={() => setAdding(false)}
@@ -120,7 +107,7 @@ export default function ParentPage() {
     );
   const child = data.children.find((c) => c.id === childId) || data.children[0];
   return (
-    <Shell user={user} onSignOut={signOut}>
+    <Shell>
       <Dashboard
         child={child}
         all={data.children}
@@ -136,30 +123,10 @@ export default function ParentPage() {
   );
 }
 
-function Shell({ user, onSignOut, back, children }) {
+function Shell({ children }) {
   return (
-    <div className="pr-page" dir="rtl">
-      <span className="pr-globe" aria-hidden="true" />
-      <header className="pr-top">
-        <Link to="/" className="pr-brand">
-          <BrandMark size={44} /> الخرائط التعليمية الذكية
-        </Link>
-        {user && (
-          <>
-            <span className="pr-hello">
-              <User size={22} weight="fill" aria-hidden="true" /> مرحبًا، {first(user.name)}
-            </span>
-            <button type="button" className="pr-out" onClick={onSignOut}>
-              <SignOut size={20} aria-hidden="true" /> خروج
-            </button>
-          </>
-        )}
-        {back && (
-          <Link to="/" className="pr-out">
-            العودة إلى البداية <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-        )}
-      </header>
+    <div className="pr-page pd-page" dir="rtl">
+      <AppBar title="متابعة أبنائي" home />
       <main className="pr-main">{children}</main>
     </div>
   );
@@ -376,256 +343,306 @@ function AddChild({ canGoBack, onBack, onLinked }) {
 }
 
 // ---------------------------------------------------------------- dashboard
+// «متابعة أبنائي» (V5.1, 2026-12-03): the child's card, then three parts:
+// A the learning progress, B results and achievements, C how to help.
+// Every number comes from /api/parent/children for this parent's own linked
+// children (the server checks the link). Nothing here is estimated or made up.
+const ORDINAL = ["الدرس الأول", "الدرس الثاني", "الدرس الثالث"];
+const PERIOD_NAME = { week: "هذا الأسبوع", month: "هذا الشهر", all: "منذ البداية" };
+
 function Dashboard({ child, all, onChild, period, onPeriod, onAdd }) {
-  const [tab, setTab] = useState("summary");
   const [open, setOpen] = useState(null);
   const [mistakes, setMistakes] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const [table, setTable] = useState(false);
   const t = child.totals;
-  const reviewLesson = child.lessons.find((l) => l.review);
-  const last = child.recent[0];
+  const now = currentLesson(child);
+  const overall = Math.round(child.lessons.reduce((n, l) => n + l.percent, 0) / child.lessons.length);
+  const left = t.lessons.total - t.lessons.done;
+  const rate = pct(t.right, t.answered);
+  const earned = child.certificates.filter((c) => c.earned).length;
+  const tips = helpTips(child);
+  const reviewLesson = child.lessons.find((l) => l.review && l.wrong.length);
+  const answeredAny = child.lessons.some((l) => l.questions.answered);
   return (
-    <section className="pr-board">
-      <div className="pr-board-head">
-        <div>
-          <h1>متابعة تقدم طفلك</h1>
-          <p>خطوات واضحة لمتابعة التعلم</p>
-          <div className="pr-childpick">
-            <button type="button" className="pr-child" aria-expanded={picking} onClick={() => setPicking(!picking)}>
-              <span className="pr-avatar" aria-hidden="true">
-                {child.name.trim()[0]}
-              </span>
-              <span>
-                <b>{child.name}</b>
-                <small>{child.grade}</small>
-              </span>
-              <CaretMark />
-            </button>
-            {picking && (
-              <ul className="pr-menu">
-                {all.map((c) => (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      aria-current={c.id === child.id}
-                      onClick={() => {
-                        onChild(c.id);
-                        setPicking(false);
-                        setOpen(null);
-                      }}
-                    >
-                      {c.name}
-                    </button>
-                  </li>
-                ))}
-                <li>
-                  <button type="button" onClick={onAdd}>
-                    <UserPlus size={18} aria-hidden="true" /> إضافة ابن آخر
-                  </button>
-                </li>
-              </ul>
-            )}
-          </div>
+    <section className="pd" aria-labelledby="pd-title">
+      <h1 id="pd-title" className="sr-only">
+        متابعة أبنائي: {child.name}
+      </h1>
+
+      {/* ------------------------------------------------ the child's card */}
+      <div className="pd-card pd-child">
+        <span className="pd-child-pic" aria-hidden="true">
+          {[...child.name.trim()][0]}
+        </span>
+        <div className="pd-child-text">
+          <b className="pd-child-name">{child.name}</b>
+          <span>{child.grade}</span>
+          <dl>
+            <div>
+              <dt>الدرس الحالي</dt>
+              <dd>{now ? now.title : "لم يبدأ الدروس بعد"}</dd>
+            </div>
+            <div>
+              <dt>آخر نشاط</dt>
+              <dd>
+                <i className={child.lastActive ? "is-on" : ""} aria-hidden="true" /> {when(child.lastActive)}
+              </dd>
+            </div>
+          </dl>
         </div>
-        <div className="pr-when">
-          <span>
-            <i className={child.lastActive ? "is-on" : ""} /> آخر نشاط: {when(child.lastActive)}
-          </span>
-          <label className="pr-period">
-            <CalendarBlank size={20} aria-hidden="true" />
-            <span className="sr-only">الفترة</span>
-            <select value={period} onChange={(e) => onPeriod(e.target.value)}>
-              {PERIODS.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
+        <div className="pd-child-tools">
+          {all.length > 1 && (
+            <div className="pd-switch" role="group" aria-label="اختر الابن">
+              {all.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={c.id === child.id}
+                  onClick={() => {
+                    onChild(c.id);
+                    setOpen(null);
+                    setMistakes(false);
+                  }}
+                >
+                  {first(c.name)}
+                </button>
               ))}
-            </select>
-          </label>
-        </div>
-      </div>
-
-      <div className="pr-stats">
-        <Stat Icon={BookOpen} label="الدروس المكتملة" value={`${t.lessons.done} من ${t.lessons.total}`} tone="blue" />
-        <Stat Icon={PuzzlePiece} label="الأنشطة المكتملة" value={`${t.activities.done} من ${t.activities.total}`} tone="green" />
-        <Stat Icon={ClipboardText} label="الأسئلة المجاب عليها" value={t.answered} tone="blue" />
-        <Stat Icon={CheckCircle} label="الإجابات الصحيحة" value={`${t.right} من ${t.answered}`} tone="green" />
-      </div>
-
-      {tab === "summary" && (
-        <div className="pr-grid">
-          <section className="pr-panel" aria-labelledby="pr-lessons">
-            <h2 id="pr-lessons">
-              <span className="pr-h-icon">
-                <BookOpen size={22} aria-hidden="true" />
-              </span>
-              تقدم الدروس
-            </h2>
-            <ul className="pr-lessons">
-              {child.lessons.map((l) => {
-                const Icon = LESSON_ICON[l.id];
-                const s = STATUS[l.status];
-                return (
-                  <li key={l.id} className={open === l.id ? "is-open" : ""}>
-                    <div className="pr-lesson">
-                      <span className="pr-thumb" aria-hidden="true">
-                        {l.image ? <img src={l.image} alt="" loading="lazy" /> : <Icon weight="duotone" />}
-                      </span>
-                      <span className="pr-lesson-text">
-                        <b>{l.title}</b>
-                        <small>{progressLine(l)}</small>
-                      </span>
-                      <span className={`pr-status is-${l.status}`}>
-                        <s.Icon size={18} weight="fill" aria-hidden="true" /> {s.label}
-                      </span>
-                      <button type="button" className="pr-small-btn" aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? null : l.id)}>
-                        التفاصيل
-                      </button>
-                    </div>
-                    {open === l.id && <LessonDetail lesson={l} />}
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="pr-note">
-              <Info size={20} aria-hidden="true" /> إتمام الدرس ونتيجة التقييم يظهران بشكل منفصل
-            </p>
-          </section>
-          <div className="pr-side">
-            <section className={`pr-panel pr-review ${child.review ? "" : "is-calm"}`}>
-              <div>
-                <h2>
-                  {child.review ? <WarningCircle size={26} weight="fill" aria-hidden="true" /> : <CheckCircle size={26} weight="fill" aria-hidden="true" />}
-                  {child.review ? "يحتاج إلى مراجعة" : "أداء مطمئن"}
-                </h2>
-                <p>
-                  {child.review
-                    ? child.review.topic
-                    : t.answered
-                      ? "لا توجد موضوعات تحتاج مراجعة الآن."
-                      : "تظهر هنا اقتراحات المراجعة بعد أن يجيب عن أسئلة الدروس."}
-                </p>
-                {child.review && <small>بناءً على إجاباته في درس {child.review.lesson}</small>}
-                {reviewLesson?.wrong.length > 0 && (
-                  <button type="button" className="pr-amber-btn" aria-expanded={mistakes} onClick={() => setMistakes(!mistakes)}>
-                    عرض الأخطاء
-                  </button>
-                )}
-                {mistakes && reviewLesson && (
-                  <ul className="pr-mistakes">
-                    {reviewLesson.wrong.map((w, i) => (
-                      <li key={i}>{w}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <span className="pr-robot" aria-hidden="true">
-                <RobotGuide />
-              </span>
-            </section>
-            <section className="pr-panel pr-last" aria-labelledby="pr-last">
-              <div>
-                <h2 id="pr-last">
-                  <Clock size={22} aria-hidden="true" /> آخر نشاط
-                </h2>
-                <p>{last ? last.text : "لا يوجد نشاط في هذه الفترة."}</p>
-                {last && <small>{when(last.at)}</small>}
-              </div>
-              <span className="pr-last-icon" aria-hidden="true">
-                <ClipboardText size={30} weight="fill" />
-              </span>
-            </section>
+            </div>
+          )}
+          <div className="pd-child-actions">
+            <label className="pd-period">
+              <CalendarBlank size={20} aria-hidden="true" />
+              <span className="sr-only">فترة النتائج</span>
+              <select value={period} onChange={(e) => onPeriod(e.target.value)}>
+                {PERIODS.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="pd-link-btn" onClick={onAdd}>
+              <UserPlus size={20} aria-hidden="true" /> إضافة ابن
+            </button>
           </div>
         </div>
-      )}
+      </div>
 
-      {tab === "results" && (
-        <section className="pr-panel pr-results" aria-label="نتائج الأنشطة">
-          <table>
-            <thead>
-              <tr>
-                <th>الدرس</th>
-                <th>رحلة الاستكشاف</th>
-                <th>النشاط الرئيسي</th>
-                <th>ابنِ خريطتك</th>
-                <th>الأسئلة</th>
-              </tr>
-            </thead>
-            <tbody>
-              {child.lessons.map((l) => (
-                <tr key={l.id}>
-                  <th scope="row">{l.title}</th>
-                  <td>{l.activities.journey ? "✓ مكتملة" : "—"}</td>
-                  <td>{l.activities.activity ? "✓ مكتمل" : "—"}</td>
-                  <td>{l.activities.buildMap ? "✓ مكتمل" : "—"}</td>
-                  <td>
+      {/* ------------------------------------------------ A: progress */}
+      <section className="pd-card pd-a" aria-labelledby="pd-a">
+        <h2 id="pd-a">
+          <BookOpen size={24} weight="duotone" aria-hidden="true" /> التقدم التعليمي
+        </h2>
+        <div className="pd-a-top">
+          <Ring value={overall} />
+          <ul className="pd-facts">
+            <li>
+              <b>{t.lessons.done}</b> دروس مكتملة
+            </li>
+            <li>
+              <b>{left}</b> دروس متبقية
+            </li>
+            <li className="pd-fact-wide">
+              <small>الدرس الحالي</small> {now ? now.title : "لم يبدأ بعد"}
+            </li>
+          </ul>
+        </div>
+        <ul className="pd-lessons">
+          {child.lessons.map((l, i) => {
+            const st = STATUS[l.status];
+            return (
+              <li key={l.id} className={`is-${l.status}`}>
+                <div className="pd-lesson">
+                  <span className="pd-lesson-name">
+                    <small>{ORDINAL[i]}</small>
+                    <b>{l.title}</b>
+                  </span>
+                  <span className={`pd-status is-${l.status}`}>
+                    <st.Icon size={16} weight="fill" aria-hidden="true" /> {st.label}
+                  </span>
+                  <span className="pd-bar" role="progressbar" aria-label={`تقدم ${l.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={l.percent}>
+                    <i style={{ width: `${l.percent}%` }} />
+                  </span>
+                  <b className="pd-lesson-pct">
+                    <bdi>{l.percent}%</bdi>
+                  </b>
+                  <button type="button" className="pd-more" aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? null : l.id)}>
+                    التفاصيل
+                  </button>
+                </div>
+                <small className="pd-lesson-line">{progressLine(l)}</small>
+                {open === l.id && <LessonDetail lesson={l} />}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* ------------------------------------------------ B: results */}
+      <section className="pd-card pd-b" aria-labelledby="pd-b">
+        <h2 id="pd-b">
+          <ChartBar size={24} weight="duotone" aria-hidden="true" /> الأداء والإنجازات
+        </h2>
+        <p className="pd-sub">الأسئلة: {PERIOD_NAME[period]} · الأنشطة والشهادات: منذ البداية</p>
+        <ul className="pd-tiles">
+          <li>
+            <small>الأنشطة المكتملة</small>
+            <b>
+              <bdi>{t.activities.done}</bdi> من <bdi>{t.activities.total}</bdi>
+            </b>
+          </li>
+          <li>
+            <small>الأسئلة المجاب عنها</small>
+            <b>
+              <bdi>{t.answered}</bdi>
+            </b>
+          </li>
+          <li className="is-good">
+            <small>الإجابات الصحيحة</small>
+            <b>
+              <bdi>{t.right}</bdi>
+              {t.answered > 0 && <em> ({rate}%)</em>}
+            </b>
+          </li>
+          <li className="is-gold">
+            <small>الشهادات</small>
+            <b>
+              <bdi>{earned}</bdi> من <bdi>{child.certificates.length}</bdi>
+            </b>
+          </li>
+        </ul>
+        {answeredAny ? (
+          <figure className="pd-chart">
+            <figcaption>الإجابات الصحيحة من المحاولة الأولى في كل درس (منذ البداية)</figcaption>
+            <ul>
+              {child.lessons.map((l, i) => (
+                <li key={l.id}>
+                  <span>{ORDINAL[i]}</span>
+                  <span className="pd-chart-bar" aria-hidden="true">
+                    <i style={{ width: `${pct(l.questions.right, l.questions.answered)}%` }} />
+                  </span>
+                  <b>
                     {l.questions.answered ? (
                       <>
-                        <bdi>{l.questions.right}</bdi> صحيحة من <bdi>{l.questions.answered}</bdi>
+                        <bdi>{l.questions.right}</bdi> من <bdi>{l.questions.answered}</bdi>
                       </>
                     ) : (
                       "—"
                     )}
-                  </td>
-                </tr>
+                  </b>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+            </ul>
+          </figure>
+        ) : (
+          <p className="pd-empty">تظهر نتائج الأسئلة هنا بعد أن يجيب عن أسئلة الدروس.</p>
+        )}
+        <ul className="pd-certs" aria-label="الشهادات">
+          {child.certificates.map((c, i) => (
+            <li key={c.id} className={c.earned ? "is-earned" : ""}>
+              <Medal size={30} weight={c.earned ? "fill" : "duotone"} aria-hidden="true" />
+              <span>
+                <b>شهادة {ORDINAL[i]}</b>
+                <small>{c.earned ? "حصل عليها؛ يعرضها ويطبعها من «إنجازاتي»" : "بعد إتمام رحلة الاستكشاف في هذا الدرس"}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="pd-more pd-table-toggle" aria-expanded={table} onClick={() => setTable(!table)}>
+          <ListBullets size={20} aria-hidden="true" /> {table ? "إخفاء نتائج الأنشطة لكل درس" : "نتائج الأنشطة لكل درس"}
+        </button>
+        {table && (
+          <div className="pd-table-wrap">
+            <table className="pd-table">
+              <thead>
+                <tr>
+                  <th>الدرس</th>
+                  <th>رحلة الاستكشاف</th>
+                  <th>النشاط الرئيسي</th>
+                  <th>ابنِ خريطتك</th>
+                  <th>الأسئلة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {child.lessons.map((l) => (
+                  <tr key={l.id}>
+                    <th scope="row">{l.title}</th>
+                    <td>{l.activities.journey ? "✓ مكتملة" : "—"}</td>
+                    <td>{l.activities.activity ? "✓ مكتمل" : "—"}</td>
+                    <td>{l.activities.buildMap ? "✓ مكتمل" : "—"}</td>
+                    <td>
+                      {l.questions.answered ? (
+                        <>
+                          <bdi>{l.questions.right}</bdi> صحيحة من <bdi>{l.questions.answered}</bdi>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-      {tab === "certificates" && (
-        <section className="pr-panel" aria-label="الشهادات">
-          <ul className="pr-certs">
-            {child.certificates.map((c, i) => (
-              <li key={c.id} className={c.earned ? "is-ready" : ""}>
-                <Medal size={44} weight={c.earned ? "fill" : "duotone"} aria-hidden="true" />
-                <b>شهادة {["الدرس الأول", "الدرس الثاني", "الدرس الثالث"][i]}</b>
-                <span>{c.title}</span>
-                <small>
-                  {c.earned
-                    ? `حصل عليها ${first(child.name)}؛ يعرضها ويطبعها من صفحة «إنجازاتي».`
-                    : "تصبح جاهزة بعد إتمام رحلة الاستكشاف في هذا الدرس."}
-                </small>
+      {/* ------------------------------------------------ C: how to help */}
+      <section className="pd-card pd-c" aria-labelledby="pd-c">
+        <h2 id="pd-c">
+          <Lightbulb size={24} weight="duotone" aria-hidden="true" /> كيف أساعد طفلي؟
+        </h2>
+        {tips.length ? (
+          <ul className="pd-tips">
+            {tips.map((tip) => (
+              <li key={tip.id} className={`is-${tip.tone}`}>
+                <p>{tip.text}</p>
+                {tip.id === "review" && reviewLesson && (
+                  <>
+                    <button type="button" className="pd-more" aria-expanded={mistakes} onClick={() => setMistakes(!mistakes)}>
+                      {mistakes ? "إخفاء الأسئلة" : "الأسئلة التي تحتاج مراجعة"}
+                    </button>
+                    {mistakes && (
+                      <ul className="pd-mistakes">
+                        {reviewLesson.wrong.map((w, i) => (
+                          <li key={i}>{w}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      <nav className="pr-tabs" aria-label="أقسام المتابعة">
-        {[
-          ["summary", "ملخص التقدم", ChartBar],
-          ["results", "نتائج الأنشطة", ListBullets],
-          ["certificates", "الشهادات", Trophy],
-        ].map(([id, label, Icon]) => (
-          <button key={id} type="button" className={tab === id ? "is-current" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
-            <Icon size={26} weight={tab === id ? "fill" : "regular"} aria-hidden="true" /> {label}
-          </button>
-        ))}
-      </nav>
+        ) : (
+          <p className="pd-empty" role="note">
+            <Info size={20} aria-hidden="true" /> لا توجد بيانات كافية بعد لاقتراح خطوات. تظهر الاقتراحات هنا بعد أن يبدأ {first(child.name)} أنشطة الدروس.
+          </p>
+        )}
+        <p className="pd-foot">
+          <Info size={18} aria-hidden="true" /> اقتراحات ثابتة مبنية على نشاطه في المنصة فقط، دون ذكاء اصطناعي.
+        </p>
+      </section>
     </section>
   );
 }
 
-function CaretMark() {
+// The overall share of the lesson steps met, as a ring (server percents).
+function Ring({ value }) {
+  const r = 42;
+  const c = 2 * Math.PI * r;
   return (
-    <svg className="pr-caret" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function Stat({ Icon, label, value, tone }) {
-  return (
-    <div className={`pr-stat tone-${tone}`}>
-      <span>
-        <small>{label}</small>
-        <b>{value}</b>
+    <div className="pd-ring" role="img" aria-label={`التقدم الكلي ${value}%`}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r={r} className="pd-ring-track" />
+        <circle cx="50" cy="50" r={r} className="pd-ring-fill" strokeDasharray={`${(c * value) / 100} ${c}`} transform="rotate(-90 50 50)" />
+      </svg>
+      <span aria-hidden="true">
+        <b>
+          <bdi>{value}%</bdi>
+        </b>
+        <small>التقدم الكلي</small>
       </span>
-      <i aria-hidden="true">
-        <Icon size={34} weight="duotone" />
-      </i>
     </div>
   );
 }

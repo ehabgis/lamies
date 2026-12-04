@@ -11,10 +11,13 @@ import {
   ArrowSquareOut,
   ClockCounterClockwise,
   ListBullets,
+  Key,
 } from "phosphor-react";
 import { api } from "./api";
 import { draftFromNode, isBundledLesson, unapprovedSources, revealEditor, bundledReview } from "./adminDraft.js";
 import "./admin.css";
+import UsersAdmin from "./UsersAdmin";
+import { ChangePasswordDialog } from "./PasswordChange";
 
 const KINDS = {
   stage: "مرحلة",
@@ -386,19 +389,12 @@ export default function AdminPage({ user }) {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [filter, setFilter] = useState(""),
-    [accounts, setAccounts] = useState([]),
     [reports, setReports] = useState(null),
     [history, setHistory] = useState([]),
-    [confirm, setConfirm] = useState(null),
-    [newUser, setNewUser] = useState({
-      email: "",
-      password: "",
-      displayName: "",
-      role: "student",
-      teacherId: "",
-    });
+    [confirm, setConfirm] = useState(null);
   // No form until the admin picks a node or «إضافة محتوى»: an open blank
   // "new lesson" form looked like the chosen unit opened as an empty lesson.
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false),
     [revealTick, setRevealTick] = useState(0);
   const dialog = useRef(null),
@@ -582,11 +578,6 @@ export default function AdminPage({ user }) {
   }
   async function switchTab(value) {
     setTab(value);
-    if (value === "users")
-      await run(async () => {
-        const d = await api("/api/admin/users");
-        setAccounts(d.users || []);
-      });
     if (value === "reports")
       await run(async () => setReports(await api("/api/reports")));
   }
@@ -642,10 +633,16 @@ export default function AdminPage({ user }) {
           <h1>محتوى يصنع رحلة تعلم أفضل</h1>
           <p>نظّم المنهج، راجع الدروس، ثم انشر المحتوى المعتمد.</p>
         </div>
-        <Link className="cms-button" to="/">
-          العودة للمنصة <ArrowSquareOut size={18} />
-        </Link>
+        <div className="cms-toolbar">
+          <button type="button" onClick={() => setPasswordOpen(true)}>
+            <Key size={18} /> تغيير كلمة المرور
+          </button>
+          <Link className="cms-button" to="/">
+            العودة للمنصة <ArrowSquareOut size={18} />
+          </Link>
+        </div>
       </header>
+      {passwordOpen && <ChangePasswordDialog onClose={() => setPasswordOpen(false)} />}
       <nav className="cms-tabs" aria-label="أقسام الإدارة">
         {[
           ...(user?.role === "teacher" ? [] : [["content", "المحتوى", Books]]),
@@ -1438,232 +1435,7 @@ export default function AdminPage({ user }) {
           </div>
         </>
       )}
-      {tab === "users" && (
-        <section className="cms-panel">
-          <h2>إدارة المستخدمين</h2>
-          <p className="cms-help">
-            يعرض الخادم الحسابات التي تسمح بها صلاحياتك فقط.
-          </p>
-          {superadmin && (
-            <form
-              className="cms-grid"
-              onSubmit={(e) => {
-                e.preventDefault();
-                run(async () => {
-                  await api("/api/admin/users", {
-                    method: "POST",
-                    body: JSON.stringify(newUser),
-                  });
-                  const d = await api("/api/admin/users");
-                  setAccounts(d.users || []);
-                  setNewUser({
-                    ...newUser,
-                    email: "",
-                    password: "",
-                    displayName: "",
-                  });
-                  setNotice("تم إنشاء الحساب.");
-                });
-              }}
-            >
-              <Field label="البريد الإلكتروني للدخول">
-                <input
-                  type="email"
-                  required
-                  autoComplete="off"
-                  value={newUser.email}
-                  onChange={(e) =>
-                    setNewUser({ ...newUser, email: e.target.value })
-                  }
-                />
-              </Field>
-              <Field label="الاسم المعروض">
-                <input
-                  required
-                  value={newUser.displayName}
-                  onChange={(e) =>
-                    setNewUser({ ...newUser, displayName: e.target.value })
-                  }
-                />
-              </Field>
-              <Field label="كلمة مرور مؤقتة · 12 حرفًا على الأقل">
-                <input
-                  required
-                  minLength="12"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newUser.password}
-                  onChange={(e) =>
-                    setNewUser({ ...newUser, password: e.target.value })
-                  }
-                />
-              </Field>
-              <Field label="نوع الحساب">
-                <select
-                  value={newUser.role}
-                  onChange={(e) =>
-                    setNewUser({ ...newUser, role: e.target.value })
-                  }
-                >
-                  <option value="student">طالب</option>
-                  {superadmin && (
-                    <>
-                      <option value="teacher">معلم</option>
-                      <option value="content_admin">مدير المحتوى</option>
-                      <option value="parent">ولي أمر</option>
-                      <option value="super_admin">مشرف رئيسي</option>
-                    </>
-                  )}
-                </select>
-              </Field>
-              {superadmin && newUser.role === "student" && (
-                <Field label="المعلم المسؤول">
-                  <select
-                    value={newUser.teacherId}
-                    onChange={(e) =>
-                      setNewUser({ ...newUser, teacherId: e.target.value })
-                    }
-                  >
-                    <option value="">بدون تعيين</option>
-                    {accounts
-                      .filter((a) => a.role === "teacher")
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.displayName || a.name || a.email}
-                        </option>
-                      ))}
-                  </select>
-                </Field>
-              )}
-              <button className="cms-primary" disabled={busy}>
-                إنشاء الحساب
-              </button>
-            </form>
-          )}
-          <div className="cms-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>الاسم</th>
-                  <th>الدور</th>
-                  <th>المعلم المسؤول</th>
-                  <th>الحالة</th>
-                  <th>الإجراء</th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      {a.displayName || a.name || a.email}
-                      <small className="cms-block" dir="ltr">
-                        {a.email}
-                      </small>
-                    </td>
-                    <td>
-                      {superadmin && a.id !== user?.id ? (
-                        <select
-                          aria-label={`دور ${a.name || a.email}`}
-                          value={a.role}
-                          onChange={(e) =>
-                            run(async () => {
-                              await api(`/api/admin/users/${a.id}`, {
-                                method: "PUT",
-                                body: JSON.stringify({ role: e.target.value }),
-                              });
-                              const d = await api("/api/admin/users");
-                              setAccounts(d.users || []);
-                            })
-                          }
-                        >
-                          {[
-                            ["student", "طالب"],
-                            ["teacher", "معلم"],
-                            ["content_admin", "مدير المحتوى"],
-                            ["parent", "ولي أمر"],
-                            ["super_admin", "مشرف رئيسي"],
-                          ].map(([role, label]) => (
-                            <option key={role} value={role}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        {
-                          super_admin: "مشرف رئيسي",
-                          content_admin: "مدير المحتوى",
-                          teacher: "معلم",
-                          parent: "ولي أمر",
-                          student: "طالب",
-                        }[a.role] || a.role
-                      )}
-                    </td>
-                    <td>
-                      {superadmin && a.role === "student" ? (
-                        <select
-                          aria-label={`المعلم المسؤول عن ${a.displayName || a.name || a.email}`}
-                          value={a.teacherId || ""}
-                          onChange={(e) =>
-                            run(async () => {
-                              await api(`/api/admin/users/${a.id}`, {
-                                method: "PUT",
-                                body: JSON.stringify({
-                                  teacherId: e.target.value || null,
-                                }),
-                              });
-                              const d = await api("/api/admin/users");
-                              setAccounts(d.users || []);
-                            })
-                          }
-                        >
-                          <option value="">بدون تعيين</option>
-                          {accounts
-                            .filter((u) => u.role === "teacher")
-                            .map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.displayName || t.name || t.email}
-                              </option>
-                            ))}
-                        </select>
-                      ) : (
-                        accounts.find((t) => t.id === a.teacherId)?.name || "—"
-                      )}
-                    </td>
-                    <td>{a.enabled === false ? "معطّل" : "مفعّل"}</td>
-                    <td>
-                      {superadmin &&
-                        a.id !== user?.id &&
-                        a.role !== "super_admin" && (
-                          <button
-                            disabled={busy}
-                            onClick={() =>
-                              setConfirm({
-                                label: `${a.enabled === false ? "تفعيل" : "تعطيل"} حساب ${a.displayName || a.name || a.email}؟`,
-                                action: () =>
-                                  run(async () => {
-                                    await api(`/api/admin/users/${a.id}`, {
-                                      method: "PUT",
-                                      body: JSON.stringify({
-                                        enabled: a.enabled === false,
-                                      }),
-                                    });
-                                    const d = await api("/api/admin/users");
-                                    setAccounts(d.users || []);
-                                  }),
-                              })
-                            }
-                          >
-                            {a.enabled === false ? "تفعيل" : "تعطيل"}
-                          </button>
-                        )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      {tab === "users" && superadmin && <UsersAdmin me={user} />}
       {tab === "reports" && (
         <section className="cms-panel">
           <h2>تقارير التعلم</h2>

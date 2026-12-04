@@ -29,6 +29,7 @@ import { logEvent, childReport, newLinkCode, useLinkCode, previewLinkCode } from
 import { serveClient } from "./staticFiles.mjs";
 import { createTutorProvider } from "./tutorProvider.mjs";
 import { createAiGuard, limitsFromEnv } from "./aiGuard.mjs";
+import { passwordProblem, audit } from "./accounts.mjs";
 export function hashPassword(password) {
   const salt = randomBytes(16).toString("hex");
   return salt + ":" + scryptSync(password, salt, 64).toString("hex");
@@ -69,8 +70,17 @@ const safeUser = (u) =>
         teacherId: u.teacher_id,
         enabled: !u.disabled,
         enrollment: u.enrollment ? JSON.parse(u.enrollment) : null,
+        mustChangePassword: !!u.must_change_password,
       }
     : null;
+// What the account list shows the platform administrator (never a hash).
+const listedUser = (u, sessions, primaryId) => ({
+  ...safeUser(u),
+  createdAt: u.created_at || null,
+  lastLoginAt: u.last_login_at || null,
+  activeSessions: sessions.get(u.id) || 0,
+  primary: u.id === primaryId,
+});
 export function createApp({
   dbPath = process.env.LAMIS_DB || resolve("server/data/lamis.sqlite"),
   uploadDir = process.env.UPLOAD_DIR || resolve("server/data/uploads"),
@@ -627,6 +637,23 @@ export function createApp({
         if (!["super_admin", "content_admin"].includes(user.role))
           fail(403, "ليس لديك صلاحية إدارة المحتوى");
       };
+      // A temporary password set by an administrator must be replaced before
+      // anything else: only who-am-I, changing it and signing out answer.
+      if (user?.must_change_password && !["/api/auth/me", "/api/auth/password", "/api/auth/logout", "/api/auth/login"].includes(path))
+        fail(403, "غيّر كلمة المرور المؤقتة أولًا", "password_change");
+      // Sensitive account actions ask the administrator's own password again.
+      // Only failures count toward the limit (5 a minute).
+      const confirmActor = async (b, targetId) => {
+        const given = String(b.confirmPassword || "");
+        if (given && given.length <= 200 && verify(given, user.password)) return;
+        await audit(db, { actorId: user.id, action: "reauth_failed", targetId });
+        rate(`reauth:${user.id}`, 5);
+        fail(403, "كلمة مرورك غير صحيحة؛ لم يُنفَّذ الإجراء", "reauth");
+      };
+      // The first platform administrator: never disabled, demoted, reset or
+      // signed out by another account.
+      const primaryAdminId = async () =>
+        (await db.get("SELECT id FROM users WHERE role='super_admin' ORDER BY created_at, rowid LIMIT 1"))?.id || null;
       const startSession = async (u) => {
         const raw = token(),
           csrf = token();
@@ -921,7 +948,29 @@ export function createApp({
         const pass = String(b.password || "");
         if (pass.length > 200 || !u || u.disabled || !verify(pass, u.password))
           fail(401, "البريد أو كلمة المرور غير صحيحة");
+        await db.run("UPDATE users SET last_login_at=? WHERE id=?", Date.now(), u.id);
         return send(await startSession(u));
+      }
+      // A person changes their own password: the current one first. Their
+      // other sessions end; this one stays.
+      if (path === "/api/auth/password" && method === "POST") {
+        auth();
+        rate(`pwchange:${user.id}`, 5);
+        const b = await body(req);
+        const current = String(b.currentPassword || ""), next = String(b.newPassword || "");
+        if (current.length > 200 || !verify(current, user.password)) {
+          await audit(db, { actorId: user.id, action: "password_change_failed", targetId: user.id });
+          fail(403, "كلمة المرور الحالية غير صحيحة", "current_password");
+        }
+        const problem = passwordProblem(next, { email: user.email });
+        if (problem) fail(400, problem);
+        if (verify(next, user.password)) fail(400, "اختر كلمة مرور مختلفة عن الحالية.");
+        await db.transaction(async (tx) => {
+          await tx.run("UPDATE users SET password=?,must_change_password=0,password_changed_at=? WHERE id=?", hashPassword(next), Date.now(), user.id);
+          const ended = await tx.run("DELETE FROM sessions WHERE user_id=? AND token<>?", user.id, session.token);
+          await audit(tx, { actorId: user.id, action: "password_change", targetId: user.id, details: { sessions: ended?.changes ?? 0 } });
+        });
+        return send({ ok: true, user: safeUser(await db.get("SELECT * FROM users WHERE id=?", user.id)) });
       }
       if (path === "/api/auth/me" && method === "GET") {
         // A cookie that is no longer a valid session is cleared here, so the
@@ -1052,10 +1101,20 @@ export function createApp({
       if (path === "/api/admin/users" && method === "GET") {
         auth();
         if (user.role !== "super_admin") fail(403, "للمشرف الرئيسي فقط");
-        return send({
-          users: (await db.all("SELECT * FROM users ORDER BY created_at DESC"))
-            .map(safeUser),
-        });
+        const [rows, counts, primary] = await Promise.all([
+          db.all("SELECT * FROM users ORDER BY created_at DESC"),
+          db.all("SELECT user_id, COUNT(*) AS n FROM sessions WHERE expires>? GROUP BY user_id", Date.now()),
+          primaryAdminId(),
+        ]);
+        const sessions = new Map(counts.map((c) => [c.user_id, Number(c.n)]));
+        return send({ users: rows.map((u) => listedUser(u, sessions, primary)) });
+      }
+      if (path === "/api/admin/audit" && method === "GET") {
+        auth();
+        if (user.role !== "super_admin") fail(403, "للمشرف الرئيسي فقط");
+        const rows = await db.all(
+          "SELECT a.id,a.action,a.details,a.created_at AS at,a.actor_id AS actorId,a.target_id AS targetId,actor.name AS actorName,target.name AS targetName FROM audit_log a LEFT JOIN users actor ON actor.id=a.actor_id LEFT JOIN users target ON target.id=a.target_id ORDER BY a.id DESC LIMIT 100");
+        return send({ entries: rows.map((r) => ({ ...r, details: JSON.parse(r.details || "{}") })) });
       }
       if (path === "/api/admin/users" && method === "POST") {
         auth();
@@ -1087,14 +1146,16 @@ export function createApp({
           fail(400, "المعلم غير صالح");
         const id = token().slice(0, 24);
         await db
-          .run("INSERT INTO users(id,name,email,password,role,teacher_id,disabled) VALUES(?,?,?,?,?,?,?)", id,
+          .run("INSERT INTO users(id,name,email,password,role,teacher_id,disabled,must_change_password) VALUES(?,?,?,?,?,?,?,?)", id,
             name,
             email,
             hashPassword(password),
             b.role,
             b.teacherId || null,
-            b.enabled === false ? 1 : 0)
+            b.enabled === false ? 1 : 0,
+            b.mustChange === true ? 1 : 0)
           .catch((e) => (isUniqueViolation(e) ? fail(409, "البريد مسجل") : Promise.reject(e)));
+        await audit(db, { actorId: user.id, action: "user_create", targetId: id, details: { role: b.role, mustChange: b.mustChange === true } });
         return send(
           {
             user: safeUser(
@@ -1112,25 +1173,88 @@ export function createApp({
           u = await db.get("SELECT * FROM users WHERE id=?", um[1]);
         if (!u) fail(404, "المستخدم غير موجود");
         if (b.role && !roles.includes(b.role)) fail(400, "دور غير صالح");
+        const name = b.name === undefined ? u.name : String(b.name).trim();
+        const email = b.email === undefined ? u.email : String(b.email).trim().toLowerCase();
+        if (name.length < 2 || name.length > 100) fail(400, "الاسم من 2 إلى 100 حرف");
+        if (email.length > 254 || !(/^[a-zA-Z0-9_-]{3,40}$/.test(email) || /^\S+@\S+\.\S+$/.test(email)))
+          fail(400, "البريد أو اسم الدخول غير صالح");
+        const role = b.role || u.role;
+        const disabled = b.enabled === undefined ? u.disabled : b.enabled ? 0 : 1;
+        const changed = [
+          name !== u.name && "name",
+          email !== u.email && "email",
+          role !== u.role && "role",
+          !!disabled !== !!u.disabled && "enabled",
+          b.teacherId !== undefined && (b.teacherId || null) !== u.teacher_id && "teacher",
+        ].filter(Boolean);
+        const sensitive = changed.some((f) => ["email", "role", "enabled"].includes(f));
         if (
           u.id === user.id &&
-          (b.enabled === false || (b.role && b.role !== "super_admin"))
+          (disabled || role !== "super_admin")
         )
           fail(400, "لا يمكنك إزالة صلاحيتك الرئيسية");
+        const primary = await primaryAdminId();
+        if (u.id === primary && u.id !== user.id && changed.length)
+          fail(403, "حساب المشرف الرئيسي الأول محمي؛ يعدّله صاحبه فقط");
+        if (u.role === "super_admin" && (disabled || role !== "super_admin")) {
+          const others = (await db.get("SELECT COUNT(*) AS n FROM users WHERE role='super_admin' AND disabled=0 AND id<>?", u.id)).n;
+          if (!Number(others)) fail(400, "يجب أن يبقى مشرف رئيسي مفعّل واحد على الأقل");
+        }
         if (b.teacherId) {
           const t = await db.get("SELECT * FROM users WHERE id=?", b.teacherId);
           if (t?.role !== "teacher") fail(400, "المعلم غير صالح");
         }
-        await db.run("UPDATE users SET role=?,teacher_id=?,disabled=? WHERE id=?", b.role || u.role,
-          b.teacherId === undefined ? u.teacher_id : b.teacherId || null,
-          b.enabled === undefined ? u.disabled : b.enabled ? 0 : 1,
-          u.id);
-        await db.run("DELETE FROM sessions WHERE user_id=?", u.id);
+        if (sensitive) await confirmActor(b, u.id);
+        if (email !== u.email && (await db.get("SELECT id FROM users WHERE email=? AND id<>?", email, u.id)))
+          fail(409, "البريد مسجل لحساب آخر");
+        await db.transaction(async (tx) => {
+          await tx.run("UPDATE users SET name=?,email=?,role=?,teacher_id=?,disabled=? WHERE id=?", name, email, role,
+            b.teacherId === undefined ? u.teacher_id : b.teacherId || null,
+            disabled,
+            u.id);
+          // A new role, sign-in name or state takes effect at the next sign-in.
+          if (sensitive) await tx.run("DELETE FROM sessions WHERE user_id=?", u.id);
+          if (changed.length)
+            await audit(tx, { actorId: user.id, action: "user_update", targetId: u.id, details: { fields: changed, ...(role !== u.role ? { from: u.role, to: role } : {}) } });
+        }).catch((e) => (isUniqueViolation(e) ? fail(409, "البريد مسجل لحساب آخر") : Promise.reject(e)));
         return send({
           user: safeUser(
             await db.get("SELECT * FROM users WHERE id=?", u.id),
           ),
         });
+      }
+      // The administrator sets a temporary password. The account's progress,
+      // points, achievements and parent links are not touched; its sessions end.
+      const up = path.match(/^\/api\/admin\/users\/([^/]+)\/(password|revoke-sessions)$/);
+      if (up && method === "POST") {
+        auth();
+        if (user.role !== "super_admin") fail(403, "للمشرف الرئيسي فقط");
+        const b = await body(req),
+          u = await db.get("SELECT * FROM users WHERE id=?", up[1]);
+        if (!u) fail(404, "المستخدم غير موجود");
+        if (u.id !== user.id && u.id === (await primaryAdminId()))
+          fail(403, "حساب المشرف الرئيسي الأول محمي؛ يعدّله صاحبه فقط");
+        if (up[2] === "password") {
+          if (u.id === user.id) fail(400, "غيّر كلمة مرورك من «تغيير كلمة المرور» في حسابك");
+          const next = String(b.password || "");
+          const problem = passwordProblem(next, { min: 12, email: u.email });
+          if (problem) fail(400, problem);
+          await confirmActor(b, u.id);
+          const mustChange = b.mustChange !== false;
+          await db.transaction(async (tx) => {
+            await tx.run("UPDATE users SET password=?,must_change_password=?,password_changed_at=? WHERE id=?", hashPassword(next), mustChange ? 1 : 0, Date.now(), u.id);
+            const ended = await tx.run("DELETE FROM sessions WHERE user_id=?", u.id);
+            await audit(tx, { actorId: user.id, action: "password_reset", targetId: u.id, details: { mustChange, sessions: ended?.changes ?? 0 } });
+          });
+          return send({ ok: true, user: safeUser(await db.get("SELECT * FROM users WHERE id=?", u.id)) });
+        }
+        await confirmActor(b, u.id);
+        // Ending your own sessions keeps the one you are using.
+        const ended = u.id === user.id
+          ? await db.run("DELETE FROM sessions WHERE user_id=? AND token<>?", u.id, session.token)
+          : await db.run("DELETE FROM sessions WHERE user_id=?", u.id);
+        await audit(db, { actorId: user.id, action: "sessions_revoke", targetId: u.id, details: { sessions: ended?.changes ?? 0 } });
+        return send({ ok: true, ended: ended?.changes ?? 0 });
       }
       // ---- parent follow-up: a student makes a one-time code, the parent
       // enters it, and then sees only the students linked to them.

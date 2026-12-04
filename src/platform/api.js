@@ -42,7 +42,9 @@ export async function api(path, options = {}) {
   if (!response.ok) {
     if (response.status === 401 && !AUTH_PATHS.test(url))
       for (const fn of unauthorized) fn();
-    if (response.status === 403 && data.reason === "csrf")
+    // "password_change": this account must replace a temporary password
+    // first; Session.jsx checks again and shows that screen.
+    if (response.status === 403 && (data.reason === "csrf" || data.reason === "password_change"))
       for (const fn of mismatch) fn();
     throw Object.assign(
       new Error(data.error || "تعذر الاتصال بالخادم. حاول مرة أخرى."),

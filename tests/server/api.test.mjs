@@ -391,7 +391,7 @@ test("durable server auth, authorization, curriculum, grading and transactional 
     await api(
       `/api/admin/users/${studentId}`,
       "PUT",
-      { enabled: false },
+      { enabled: false, confirmPassword: "secure-admin-123" },
       admin,
     );
     assert.equal(

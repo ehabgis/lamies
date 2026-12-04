@@ -14,6 +14,7 @@ import {
   GearSix,
   SpeakerHigh,
   SpeakerSlash,
+  Key,
 } from "phosphor-react";
 import BrandMark from "./BrandMark";
 import { useSession } from "./Session";
@@ -21,6 +22,7 @@ import { avatarFor, loadGuest } from "./guestProfile";
 import { isMuted, onMuteChange, play, setMuted } from "./sfx";
 import { ParentLinkDialog } from "./ParentLinkButton";
 import { menuFor, ROLE_NAME } from "./accountMenu";
+import { ChangePasswordDialog } from "./PasswordChange";
 import "./app-bar.css";
 
 // The compact top bar (V5.1, 2026-12-03): the logo on the right, the
@@ -28,7 +30,7 @@ import "./app-bar.css";
 // phone it replaces the stacked header rows (name chip, «ربط ولي الأمر»,
 // links); `mobileOnly` keeps the desktop header as it was. The menu only
 // links to pages and actions that already exist; it changes no permission.
-const ICON = { account: User, journey: Compass, progress: Trophy, link: LinkSimple, admin: GearSix, login: SignIn, register: UserPlus, parent: Users, logout: SignOut };
+const ICON = { account: User, journey: Compass, progress: Trophy, link: LinkSimple, admin: GearSix, login: SignIn, register: UserPlus, parent: Users, password: Key, logout: SignOut };
 
 export default function AppBar({ title = "الخرائط التعليمية الذكية", mobileOnly = false, home = false, sound = false, onLogin, onRegister, className = "" }) {
   return (
@@ -54,6 +56,7 @@ export function AccountMenu({ sound = false, onLogin, onRegister }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [linking, setLinking] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [muted, setLocalMuted] = useState(isMuted());
   const box = useRef(null);
   const button = useRef(null);
@@ -105,6 +108,7 @@ export function AccountMenu({ sound = false, onLogin, onRegister }) {
     setOpen(false);
     if (item.id === "logout") return signOut();
     if (item.id === "link") return setLinking(true);
+    if (item.id === "password") return setChanging(true);
     if (item.id === "login") return onLogin ? onLogin() : go("/", { account: "login" });
     if (item.id === "register") return onRegister ? onRegister() : go("/", { account: "register" });
   };
@@ -175,6 +179,16 @@ export function AccountMenu({ sound = false, onLogin, onRegister }) {
           <ParentLinkDialog
             onClose={() => {
               setLinking(false);
+              button.current?.focus();
+            }}
+          />,
+          document.body,
+        )}
+      {changing &&
+        createPortal(
+          <ChangePasswordDialog
+            onClose={() => {
+              setChanging(false);
               button.current?.focus();
             }}
           />,

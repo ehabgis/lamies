@@ -33,7 +33,7 @@ test("V5.1.6 review: every fix names an existing question, and question ids are 
 test("V5.1.6 review: unsourced superlatives and numbers from the old data are gone", () => {
   const text = JSON.stringify(all());
   for (const [old] of TEXT_FIXES) assert(!text.includes(old), old);
-  for (const w of ["نظيف 100%", "أكبر منجم ذهب في مصر", "أكبر محطة شمسية في أفريقيا", "400 مليون طن", "95% من مياه مصر"]) assert(!text.includes(w), w);
+  for (const w of ["من أكبر محطات التحلية في العالم", "نظيف 100%", "أكبر منجم ذهب في مصر", "أكبر محطة شمسية في أفريقيا", "400 مليون طن", "95% من مياه مصر"]) assert(!text.includes(w), w);
 });
 
 test("V5.1.6 review: places checked on OpenStreetMap are at their checked point", () => {

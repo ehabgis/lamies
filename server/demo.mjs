@@ -1,6 +1,7 @@
 import { mediaIndex, findMedia, IMAGE_EXT, VIDEO_EXT } from "./mediaFiles.mjs";
 import { legacyContent, legacyResourceMedia } from "./legacy-content.mjs";
 import { applyTextbook } from "./textbook-unit3.mjs";
+import { applyReview } from "./curriculumReview.mjs";
 import { readFileSync } from "node:fs";
 import { isCorrect } from "./answerCheck.mjs";
 const seed = JSON.parse(
@@ -9,7 +10,7 @@ const seed = JSON.parse(
 export const DEMO_ID = "lesson-1";
 export const DEMO_IDS = ["lesson-1", "lesson-2", "lesson-3"];
 export function fullContent(id) {
-  return attachSiteMedia(applyTextbook(id, assembledContent(id)));
+  return attachSiteMedia(applyReview(id, applyTextbook(id, assembledContent(id))));
 }
 
 // Photos and short videos for one place: put files named after the place id

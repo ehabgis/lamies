@@ -20,11 +20,11 @@ const TARGETS = {
     name: "المياه الجوفية",
     type: "groundwater",
     points: [
-      { lat: 29.2, lng: 25.52, name: "واحة سيوة", approximate: true },
-      { lat: 28.35, lng: 28.86, name: "الواحات البحرية" },
-      { lat: 27.06, lng: 27.97, name: "واحة الفرافرة", approximate: true },
-      { lat: 25.5, lng: 29, name: "الواحات الداخلة", approximate: true },
-      { lat: 25.45, lng: 30.55, name: "واحة الخارجة", approximate: true },
+      { lat: 29.2035, lng: 25.5192, name: "واحة سيوة" },
+      { lat: 28.3572, lng: 28.863, name: "الواحات البحرية" },
+      { lat: 27.0642, lng: 27.9684, name: "واحة الفرافرة" },
+      { lat: 25.4977, lng: 29.0223, name: "الواحات الداخلة" },
+      { lat: 25.4523, lng: 30.5416, name: "واحة الخارجة" },
     ],
   },
   rain: {

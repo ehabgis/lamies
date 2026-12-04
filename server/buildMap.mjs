@@ -22,7 +22,7 @@ const LESSONS = {
             id: "iron",
             label: "الحديد",
             resourceId: "iron",
-            zone: { points: [{ lat: 28.35, lng: 28.86, name: "الواحات البحرية" }], radiusKm: 110 },
+            zone: { points: [{ lat: 28.3572, lng: 28.863, name: "الواحات البحرية" }], radiusKm: 110 },
             hints: ["فكّر في موقع الواحات البحرية بالنسبة لنهر النيل.", "ابحث غرب نهر النيل، في الصحراء الغربية."],
             why: {
               prompt: "كيف عرفت المكان؟",
@@ -33,7 +33,7 @@ const LESSONS = {
             id: "gold",
             label: "الذهب",
             resourceId: "gold",
-            zone: { points: [{ lat: 25.414, lng: 34.738, name: "منجم السكري" }], radiusKm: 110 },
+            zone: { points: [{ lat: 24.9561, lng: 34.7102, name: "منجم السكري" }], radiusKm: 110 },
             hints: ["الذهب يُستخرج من الصحراء الشرقية.", "ابحث قرب ساحل البحر الأحمر، في جنوب الصحراء الشرقية."],
             why: { prompt: "أين يقع منجم السكري؟", answer: "منجم السكري في الصحراء الشرقية قرب ساحل البحر الأحمر." },
           },
@@ -41,7 +41,7 @@ const LESSONS = {
             id: "phosphate",
             label: "الفوسفات",
             resourceId: "phosphate",
-            zone: { points: [{ lat: 24.95, lng: 28.67, name: "أبو طرطور" }], radiusKm: 110 },
+            zone: { points: [{ lat: 25.3806, lng: 30.0927, name: "أبو طرطور" }], radiusKm: 110 },
             hints: ["الفوسفات يُستخرج من منطقة في الصحراء الغربية.", "ابحث في جنوب الصحراء الغربية، قرب الواحات الداخلة والخارجة."],
             why: { prompt: "فيم نستخدم الفوسفات؟", answer: "يدخل الفوسفات في صناعة الأسمدة التي تساعد المحاصيل على النمو." },
           },
@@ -64,7 +64,7 @@ const LESSONS = {
             zone: {
               points: [
                 { lat: 29.78, lng: 32.45, name: "خليج السويس" },
-                { lat: 29.8, lng: 28.3, name: "أبو الغراديق", approximate: true },
+                { lat: 29.7923, lng: 28.5533, name: "أبو الغراديق" },
               ],
               radiusKm: 100,
             },
@@ -109,11 +109,11 @@ const LESSONS = {
             zone: {
               points: [
                 { lat: 24.48, lng: 32.73, name: "بنبان" },
-                { lat: 29.27, lng: 31.15, name: "الكريمات", approximate: true },
+                { lat: 29.2851, lng: 31.2437, name: "الكريمات" },
               ],
               radiusKm: 90,
             },
-            hints: ["أكبر محطة شمسية في محافظة تسطع فيها الشمس معظم العام.", "ابحث في جنوب مصر قرب أسوان، أو في الكريمات بالجيزة."],
+            hints: ["محطة شمسية كبيرة في محافظة تسطع فيها الشمس معظم العام.", "ابحث في جنوب مصر قرب أسوان، أو في الكريمات بالجيزة."],
           },
         ],
       },
@@ -146,11 +146,11 @@ const LESSONS = {
             resourceId: "groundwater",
             zone: {
               points: [
-                { lat: 29.2, lng: 25.52, name: "واحة سيوة", approximate: true },
-                { lat: 28.35, lng: 28.86, name: "الواحات البحرية" },
-                { lat: 27.06, lng: 27.97, name: "واحة الفرافرة", approximate: true },
-                { lat: 25.5, lng: 29, name: "الواحات الداخلة", approximate: true },
-                { lat: 25.45, lng: 30.55, name: "واحة الخارجة", approximate: true },
+                { lat: 29.2035, lng: 25.5192, name: "واحة سيوة" },
+                { lat: 28.3572, lng: 28.863, name: "الواحات البحرية" },
+                { lat: 27.0642, lng: 27.9684, name: "واحة الفرافرة" },
+                { lat: 25.4977, lng: 29.0223, name: "الواحات الداخلة" },
+                { lat: 25.4523, lng: 30.5416, name: "واحة الخارجة" },
               ],
               radiusKm: 80,
             },
@@ -176,7 +176,7 @@ const LESSONS = {
             id: "desalination",
             label: "تحلية مياه البحر",
             resourceId: "desalination",
-            zone: { points: [{ lat: 29.6, lng: 32.32, name: "العين السخنة", approximate: true }], radiusKm: 90 },
+            zone: { points: [{ lat: 29.6396, lng: 32.3057, name: "العين السخنة" }], radiusKm: 90 },
             hints: ["محطة التحلية على ساحل خليج.", "ابحث عند خليج السويس، جنوب مدينة السويس."],
           },
           {
@@ -185,11 +185,11 @@ const LESSONS = {
             resourceId: "northern-lakes",
             zone: {
               points: [
-                { lat: 31.15, lng: 33.13, name: "بحيرة البردويل", approximate: true },
-                { lat: 31.25, lng: 32.03, name: "بحيرة المنزلة", approximate: true },
-                { lat: 31.5, lng: 30.85, name: "بحيرة البرلس", approximate: true },
+                { lat: 31.1278, lng: 33.2619, name: "بحيرة البردويل" },
+                { lat: 31.2761, lng: 32.1364, name: "بحيرة المنزلة" },
+                { lat: 31.48, lng: 30.8244, name: "بحيرة البرلس" },
                 { lat: 31.25, lng: 30.17, name: "بحيرة إدكو", approximate: true },
-                { lat: 31.12, lng: 29.88, name: "بحيرة مريوط", approximate: true },
+                { lat: 31.155, lng: 29.9004, name: "بحيرة مريوط" },
               ],
               radiusKm: 50,
             },

@@ -12,17 +12,17 @@ const APPROX = "موضع تقريبي للمكان المذكور في الكت�
 // Every site that can appear on the map. Opaque ids so the map question
 // does not reveal which resource a pin belongs to.
 const SITES = {
-  s1: { lat: 28.35, lng: 28.86, name: "الواحات البحرية", say: "الواحاتِ البحريّة" },
+  s1: { lat: 28.3572, lng: 28.863, name: "الواحات البحرية", say: "الواحاتِ البحريّة" },
   s2: { lat: 29.24, lng: 33.39, name: "أم بجمة", say: "أُمّ بُجْمة" },
-  s3: { lat: 24.95, lng: 28.67, name: "أبو طرطور", say: "أبو طَرْطور" },
-  s4: { lat: 25.414, lng: 34.738, name: "منجم السكري", say: "منجمِ السُّكَّري" },
+  s3: { lat: 25.3806, lng: 30.0927, name: "أبو طرطور", say: "أبو طَرْطور" },
+  s4: { lat: 24.9561, lng: 34.7102, name: "منجم السكري", say: "منجمِ السُّكَّري" },
   s5: { lat: 29.78, lng: 32.45, name: "خليج السويس", say: "خليجِ السويس" },
   s6: { lat: 30.72, lng: 33.38, name: "جبل المغارة", say: "جبلِ المَغارة", approximate: true },
   s7: { lat: 31.78, lng: 32.75, name: "حقل ظُهر", say: "حقلِ ظُهْر" },
   s8: { lat: 29.08, lng: 32.63, name: "الزعفرانة", say: "الزَّعْفَرانة" },
   s9: { lat: 27.85, lng: 33.45, name: "جبل الزيت", say: "جبلِ الزَّيت", approximate: true },
   s10: { lat: 24.48, lng: 32.73, name: "بنبان", say: "بَنْبان" },
-  s11: { lat: 29.27, lng: 31.15, name: "الكريمات", say: "الكُرَيْمات", approximate: true },
+  s11: { lat: 29.2851, lng: 31.2437, name: "الكريمات", say: "الكُرَيْمات" },
 };
 
 const RESOURCES = {

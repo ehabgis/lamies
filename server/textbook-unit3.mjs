@@ -87,7 +87,7 @@ const LESSON_1 = {
     oil: {
       description: "البترول يُستخرج منه مشتقات كثيرة منها البنزين والسولار، وتُستخدم بعض مشتقاته في صناعة البلاستيك. مصدر طاقة غير متجدد.",
       importance: "يُستخرج من خليج السويس وشمال الصحراء الغربية والصحراء الشرقية.",
-      addLocations: [loc("oil-abu-gharadiq", "أبو الغراديق", 29.8, 28.3)],
+      addLocations: [loc("oil-abu-gharadiq", "أبو الغراديق", 29.7923, 28.5533, false)],
       locationNote: "أبو الغراديق: " + APPROX,
     },
     gas: {
@@ -98,13 +98,13 @@ const LESSON_1 = {
       description: "الطاقة الكهرومائية: توليد الكهرباء من المساقط المائية الصناعية على نهر النيل. مصدر طاقة متجدد.",
       importance: "من أهم محطاتها محطة كهرباء السد العالي ومحطة خزان أسوان.",
       rename: { "hydro-aswan": "السد العالي" },
-      addLocations: [loc("hydro-aswan-reservoir", "خزان أسوان", 24.03, 32.9)],
+      addLocations: [loc("hydro-aswan-reservoir", "خزان أسوان", 24.0326, 32.864, false)],
       locationNote: "خزان أسوان: " + APPROX,
     },
     solar: {
       description: "مصر من أكثر الدول ملاءمة لإنتاج الطاقة الشمسية لسطوع الشمس على أرضها طوال العام. مصدر طاقة متجدد ونظيف.",
       importance: "من مشروعاتها محطة بنبان بأسوان ومحطة الكريمات بالجيزة.",
-      addLocations: [loc("solar-kuraymat", "الكريمات", 29.27, 31.15)],
+      addLocations: [loc("solar-kuraymat", "الكريمات", 29.2851, 31.2437, false)],
       locationNote: "الكريمات: " + APPROX,
     },
     wind: {
@@ -243,11 +243,11 @@ const LESSON_2 = {
       // not in the student book text — awaiting the teacher's review.
       extraFacts: ["نصل إلى المياه الجوفية بحفر الآبار، ثم نرفع الماء منها لنستخدمه في الشرب والزراعة."],
       locations: [
-        loc("groundwater-siwa", "واحة سيوة", 29.2, 25.52),
-        loc("groundwater-bahariya", "الواحات البحرية", 28.35, 28.86),
-        loc("groundwater-farafra", "واحة الفرافرة", 27.06, 27.97),
-        loc("groundwater-dakhla", "الواحات الداخلة", 25.5, 29.0),
-        loc("groundwater-kharga", "واحة الخارجة", 25.45, 30.55),
+        loc("groundwater-siwa", "واحة سيوة", 29.2035, 25.5192, false),
+        loc("groundwater-bahariya", "الواحات البحرية", 28.3572, 28.863, false),
+        loc("groundwater-farafra", "واحة الفرافرة", 27.0642, 27.9684, false),
+        loc("groundwater-dakhla", "الواحات الداخلة", 25.4977, 29.0223, false),
+        loc("groundwater-kharga", "واحة الخارجة", 25.4523, 30.5416, false),
       ],
       locationNote: APPROX,
     },
@@ -265,7 +265,7 @@ const LESSON_2 = {
       label: "تحلية مياه البحر — العين السخنة",
       description: "تقوم مصر بإنشاء محطات كثيرة لتحلية مياه البحر، منها محطة العين السخنة بمحافظة السويس، وهي من أكبر محطات التحلية في العالم.",
       importance: "تحوّل مياه البحر المالحة إلى مياه صالحة للاستخدام.",
-      locations: [loc("desalination-ain-sokhna", "العين السخنة", 29.6, 32.32)],
+      locations: [loc("desalination-ain-sokhna", "العين السخنة", 29.6396, 32.3057, false)],
       locationNote: APPROX,
     },
     "mediterranean-sea": {
@@ -286,11 +286,11 @@ const LESSON_2 = {
       description: "بحيرات شمالية على البحر المتوسط من موارد المياه المالحة: البردويل والمنزلة والبرلس وإدكو ومريوط.",
       importance: "من مصادر صيد الأسماك.",
       locations: [
-        loc("lake-bardawil", "بحيرة البردويل", 31.15, 33.13),
-        loc("lake-manzala", "بحيرة المنزلة", 31.25, 32.03),
-        loc("lake-burullus", "بحيرة البرلس", 31.5, 30.85),
+        loc("lake-bardawil", "بحيرة البردويل", 31.1278, 33.2619, false),
+        loc("lake-manzala", "بحيرة المنزلة", 31.2761, 32.1364, false),
+        loc("lake-burullus", "بحيرة البرلس", 31.48, 30.8244, false),
         loc("lake-idku", "بحيرة إدكو", 31.25, 30.17),
-        loc("lake-mariout", "بحيرة مريوط", 31.12, 29.88),
+        loc("lake-mariout", "بحيرة مريوط", 31.155, 29.9004, false),
       ],
       locationNote: APPROX,
       media: { image: null, video: null },
@@ -435,7 +435,7 @@ const LESSON_3 = {
     // Moved from the older pin (29.42, 32.48, on the coastal slope) to the city
     // on the plateau, read off Esri World Imagery on 2026-11-03.
     "galala-city": {
-      locations: [loc("galala-city", "مدينة الجلالة", 29.434, 32.402)],
+      locations: [loc("galala-city", "مدينة الجلالة", 29.4319, 32.4027, false)],
       locationNote: NOT_IN_BOOK + " " + APPROX,
     },
   },
@@ -448,8 +448,8 @@ const LESSON_3 = {
       description: "تعمل الدولة على تطوير العشوائيات وتوفير حياة كريمة للمواطنين وتحقيق العدالة الاجتماعية.",
       importance: "من المناطق التي تم تطويرها حي السيدة زينب ومنطقة الفسطاط.",
       locations: [
-        loc("slum-sayeda-zeinab", "حي السيدة زينب", 30.03, 31.24),
-        loc("slum-fustat", "الفسطاط", 30.005, 31.233),
+        loc("slum-sayeda-zeinab", "حي السيدة زينب", 30.0273, 31.2404, false),
+        loc("slum-fustat", "الفسطاط", 30.0075, 31.235, false),
       ],
       locationNote: APPROX,
       media: { image: null, video: null },
@@ -461,7 +461,7 @@ const LESSON_3 = {
       iconFamily: "fast-train",
       description: "من مشروعات تطوير الطرق والكباري في القاهرة، مع كوبري تحيا مصر.",
       importance: "تقليل الازدحام المروري وتسهيل الانتقال.",
-      locations: [loc("rod-el-farag", "محور روض الفرج", 30.1, 31.22)],
+      locations: [loc("rod-el-farag", "محور روض الفرج", 30.1012, 31.2397, false)],
       locationNote: APPROX,
       media: { image: null, video: null },
     },

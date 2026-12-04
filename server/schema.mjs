@@ -15,7 +15,7 @@ import { seedRows } from "./db.mjs";
 import { fullContent } from "./demo.mjs";
 import { REQUIREMENTS } from "./progressLog.mjs";
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export class SchemaError extends Error {
   constructor(message) {
@@ -57,6 +57,10 @@ const VERSIONS = [
     "CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY,actor_id TEXT,action TEXT NOT NULL,target_id TEXT,details TEXT NOT NULL DEFAULT '{}',created_at INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS audit_log_time ON audit_log(created_at)",
   ]],
+  // 7 (V5.1.5): the media library. Additive only: descriptive columns on
+  // media (existing rows keep storage 'local') and monthly operation counts
+  // of the storage (numbers only).
+  [7, ["CREATE TABLE IF NOT EXISTS storage_usage(month TEXT NOT NULL,metric TEXT NOT NULL,value INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(month,metric))"]],
 ];
 // Columns a version adds to an existing table, each only when missing.
 const COLUMNS = {
@@ -64,6 +68,20 @@ const COLUMNS = {
     ["users", "must_change_password", "INTEGER NOT NULL DEFAULT 0"],
     ["users", "last_login_at", "INTEGER"],
     ["users", "password_changed_at", "INTEGER"],
+  ],
+  7: [
+    ["media", "original_name", "TEXT"],
+    ["media", "title", "TEXT"],
+    ["media", "description", "TEXT"],
+    ["media", "alt", "TEXT"],
+    ["media", "source", "TEXT"],
+    ["media", "license", "TEXT"],
+    ["media", "kind", "TEXT"],
+    ["media", "storage", "TEXT NOT NULL DEFAULT 'local'"],
+    ["media", "storage_key", "TEXT"],
+    ["media", "unit_id", "TEXT"],
+    ["media", "lesson_id", "TEXT"],
+    ["media", "updated_at", "INTEGER"],
   ],
 };
 

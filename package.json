@@ -15,7 +15,7 @@
     "db:restore-check": "node scripts/db-restore-check.mjs",
     "test": "node --test tests/server/*.test.mjs tests/client/*.test.mjs",
     "test:turso": "node --test --test-concurrency=1 tests/live/*.test.mjs",
-    "check": "node --check server/index.mjs && node --check server/db.mjs && node --check server/store.mjs && node --check server/schema.mjs && node --check scripts/db-init.mjs && node --check scripts/db-backup.mjs && node --check scripts/db-restore-check.mjs && node --check scripts/admin-check.mjs",
+    "check": "node --check server/index.mjs && node --check server/mediaStorage.mjs && node --check server/mediaLibrary.mjs && node --check server/db.mjs && node --check server/store.mjs && node --check server/schema.mjs && node --check scripts/db-init.mjs && node --check scripts/db-backup.mjs && node --check scripts/db-restore-check.mjs && node --check scripts/admin-check.mjs",
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "dev:client": "vite",
     "media": "node scripts/check-media.mjs"

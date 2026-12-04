@@ -82,7 +82,7 @@ gpg --decrypt lamies-production-YYYYMMDD.sql.gpg | node scripts/db-restore-check
    export TURSO_DATABASE_URL='<رابط القاعدة الجديدة>'
    npm run db:init -- --check
    ```
-   يجب أن يظهر `Schema: version 6`.
+   يجب أن يظهر `Schema: version 7` (منذ V5.1.5).
 4. أنشئ رمز قراءة وكتابة للقاعدة الجديدة. ضع في Render:
    - `TURSO_DATABASE_URL` الجديد؛
    - `TURSO_AUTH_TOKEN` الجديد.

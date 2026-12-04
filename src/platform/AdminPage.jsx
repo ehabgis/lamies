@@ -12,11 +12,13 @@ import {
   ClockCounterClockwise,
   ListBullets,
   Key,
+  ImageSquare,
 } from "phosphor-react";
 import { api } from "./api";
 import { draftFromNode, isBundledLesson, unapprovedSources, revealEditor, bundledReview } from "./adminDraft.js";
 import "./admin.css";
 import UsersAdmin from "./UsersAdmin";
+import MediaLibrary, { MediaPicker } from "./MediaLibrary";
 import { ChangePasswordDialog } from "./PasswordChange";
 
 const KINDS = {
@@ -395,6 +397,8 @@ export default function AdminPage({ user }) {
   // No form until the admin picks a node or «إضافة محتوى»: an open blank
   // "new lesson" form looked like the chosen unit opened as an empty lesson.
   const [passwordOpen, setPasswordOpen] = useState(false);
+  // Choosing an existing library file for a resource field: {i, kind}.
+  const [picker, setPicker] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false),
     [revealTick, setRevealTick] = useState(0);
   const dialog = useRef(null),
@@ -646,6 +650,7 @@ export default function AdminPage({ user }) {
       <nav className="cms-tabs" aria-label="أقسام الإدارة">
         {[
           ...(user?.role === "teacher" ? [] : [["content", "المحتوى", Books]]),
+          ...(["super_admin", "content_admin"].includes(user?.role) ? [["media", "مكتبة الوسائط", ImageSquare]] : []),
           ...(superadmin ? [["users", "المستخدمون", Users]] : []),
           ["reports", "تقارير التعلم", ChartBar],
         ].map(([id, label, Icon]) => (
@@ -1064,6 +1069,9 @@ export default function AdminPage({ user }) {
                                   upload(e.target.files[0], i, kind)
                                 }
                               />
+                              <button type="button" onClick={() => setPicker({ i, kind })} disabled={busy}>
+                                <ImageSquare size={18} /> من مكتبة الوسائط
+                              </button>
                             </Field>
                           ))}
                         </div>
@@ -1434,6 +1442,18 @@ export default function AdminPage({ user }) {
             )}
           </div>
         </>
+      )}
+      {tab === "media" && ["super_admin", "content_admin"].includes(user?.role) && <MediaLibrary />}
+      {picker && (
+        <MediaPicker
+          kind={picker.kind}
+          onClose={() => setPicker(null)}
+          onPick={(m) => {
+            changeResource(picker.i, "media", { ...resources[picker.i].media, [picker.kind]: m.url });
+            setPicker(null);
+            setNotice("أُضيف الملف من المكتبة. احفظ الدرس لتثبيت الرابط.");
+          }}
+        />
       )}
       {tab === "users" && superadmin && <UsersAdmin me={user} />}
       {tab === "reports" && (

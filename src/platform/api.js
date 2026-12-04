@@ -17,6 +17,8 @@ export function onSessionMismatch(fn) {
 export function clearCsrf() {
   csrfToken = "";
 }
+// For requests api() cannot make, such as an upload that reports progress.
+export const currentCsrf = () => csrfToken;
 const AUTH_PATHS = /^\/api\/auth\/(login|register|logout|me)$/;
 export async function api(path, options = {}) {
   const method = options.method || "GET";

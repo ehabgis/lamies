@@ -21,7 +21,7 @@ export function passwordProblem(password, { min = 10, email = "" } = {}) {
 
 // What an audit entry may hold: names of fields and roles, never values a
 // person typed as a secret.
-const SAFE_DETAIL = new Set(["fields", "from", "to", "mustChange", "sessions", "reason", "role"]);
+const SAFE_DETAIL = new Set(["fields", "from", "to", "mustChange", "sessions", "reason", "role", "kind", "size", "storage"]);
 
 /** Records one account action. `q`: the store or a transaction handle. */
 export async function audit(q, { actorId = null, action, targetId = null, details = {} }) {

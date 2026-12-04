@@ -234,7 +234,7 @@ export function legacyContent(id) {
           "مشروع زراعي كبير في جنوب الصحراء الغربية يعتمد على المياه الجوفية.",
         importance: "يزيد المساحة المزروعة وإنتاج المحاصيل مثل القمح.",
         locations: [
-          { id: "east-owainat", name: "شرق العوينات", lat: 22.6, lng: 28.7 },
+          { id: "east-owainat", name: "شرق العوينات", lat: 22.5731, lng: 28.5231 },
         ],
         media: { image: null, video: null },
         locationNote: approx,

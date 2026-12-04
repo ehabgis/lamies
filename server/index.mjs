@@ -20,10 +20,12 @@ import {
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { database, unpack, roles, kinds } from "./db.mjs";
+import { unpack, roles, kinds } from "./db.mjs";
+import { storeConfig, openStore, openSqliteStore, isUniqueViolation } from "./store.mjs";
+import { migrate, migrateSync } from "./schema.mjs";
 import { lessonBook } from "./lessonBook.mjs";
 import { RECOVERY_PATH, recoveryConfig, createAdminRecovery } from "./adminRecovery.mjs";
-import { migrate as migrateProgress, logEvent, childReport, newLinkCode, useLinkCode, previewLinkCode, REQUIREMENTS } from "./progressLog.mjs";
+import { logEvent, childReport, newLinkCode, useLinkCode, previewLinkCode } from "./progressLog.mjs";
 import { serveClient } from "./staticFiles.mjs";
 import { createTutorProvider } from "./tutorProvider.mjs";
 import { createAiGuard, limitsFromEnv } from "./aiGuard.mjs";
@@ -93,43 +95,58 @@ export function createApp({
   // ADMIN_RECOVERY_* variables are set.
   adminRecovery = recoveryConfig(),
   recoveryLog = console.log,
+  // The database: DB_PROVIDER, LAMIS_DB, TURSO_DATABASE_URL, TURSO_AUTH_TOKEN
+  // (store.mjs). `store` (an opened store) and `storeDeps` are for tests.
+  env = process.env,
+  store = null,
+  storeDeps = {},
+  // Uploaded media files are written to uploadDir, which on Render Free is a
+  // temporary disk. UPLOAD_STORAGE=persistent allows uploads; ephemeral
+  // refuses them. Unset: allowed with a local SQLite file (development), refused
+  // with Turso (V5.1.3: the database lasts, a file on Render's disk would not).
+  uploadStorage = env.UPLOAD_STORAGE,
 } = {}) {
   const tutor = createTutorProvider({
     provider: aiProvider, aiKey, aiModel, cloudflareAccountId, cloudflareToken,
     cloudflareModel, aiStudentEnabled, fetchImpl,
   });
-  const db = database(dbPath);
-  migrateProgress(db);
+  // The database (store.mjs). sqlite opens and migrates at once, so the app is
+  // ready immediately (tests, local work). turso is remote: the app answers
+  // 503 until `ready` has proved the connection and checked the schema, and
+  // startServer() waits for it. Nothing falls back from one to the other.
+  const storeSettings = store
+    ? { provider: store.provider }
+    : storeConfig(env, { defaultPath: dbPath });
+  let db = store || null;
+  let ready;
+  if (!db && storeSettings.provider === "sqlite") {
+    // dbPath already defaults to LAMIS_DB; an explicit dbPath wins.
+    db = openSqliteStore(dbPath);
+    migrateSync(db.raw);
+    ready = Promise.resolve();
+  } else {
+    ready = (async () => {
+      if (!db) db = await openStore(storeSettings, storeDeps);
+      // The server never creates a schema on Turso: `npm run db:init` does.
+      await migrate(db, { initialize: db.provider === "sqlite" });
+    })();
+  }
+  const uploadsAllowed = () =>
+    uploadStorage === "persistent" || (uploadStorage !== "ephemeral" && storeSettings.provider === "sqlite");
+  // A failed start is reported by startServer(); requests get 503 meanwhile.
+  let readyError = null;
+  ready.catch((e) => {
+    readyError = e;
+  });
   const recovery = createAdminRecovery({
-    db,
+    db: { get: (...a) => db.get(...a), run: (...a) => db.run(...a), transaction: (fn) => db.transaction(fn) },
     config: adminRecovery,
     hashPassword,
     newId: () => randomBytes(12).toString("hex"),
     log: recoveryLog,
   });
-  // 2026-11-13: the three lessons of «كنوز مصر» open in a student's
-  // /classroom with their bundled content once an admin has reviewed and
-  // published them. Nothing is published here.
-  // - Lesson 1, only while it is still the untouched seed draft (version 1),
-  //   is marked bundled; a lesson an admin has edited is left as it is.
-  // - Lessons 2 and 3 get their catalog nodes, as bundled drafts; an
-  //   existing node is never changed.
-  db.prepare(
-    "UPDATE nodes SET content=json_set(content,'$.bundled',json('true')) WHERE id='lesson-1' AND kind='lesson' AND status='draft' AND version=1 AND json_extract(content,'$.bundled') IS NULL",
-  ).run();
-  if (db.prepare("SELECT 1 FROM nodes WHERE id='egypt-treasures' AND kind='unit'").get()) {
-    const addLesson = db.prepare(
-      "INSERT OR IGNORE INTO nodes(id,parent_id,kind,title,status,sort_order,content) VALUES(?,?,?,?,'draft',?,?)",
-    );
-    for (const [i, id] of ["lesson-2", "lesson-3"].entries())
-      addLesson.run(id, "egypt-treasures", "lesson", REQUIREMENTS[id].title, i + 2, JSON.stringify({
-        bundled: true,
-        reviewRequired: true,
-        sources: (fullContent(id)?.sources || []).map((s) => ({ ...s, approved: false })),
-        questions: [],
-        notice: "محتوى هذا الدرس مضمّن في التطبيق؛ راجع مصادره هنا ثم قرّر نشره.",
-      }));
-  }
+  ready = ready.then(() => recovery.announce());
+  ready.catch(() => {});
   // One set of settings for every smart-teacher feature: the /api/ai tutor
   // above, and the help cards and lesson chat (aiProvider.mjs).
   const useCloudflare = String(aiProvider).trim().toLowerCase() === "cloudflare";
@@ -176,30 +193,54 @@ export function createApp({
     }
     consents.set(key, { until });
   };
-  function visible(node) {
+  // Every helper below reads through `q`: the store, or the transaction
+  // handle when it runs inside db.transaction().
+  // A remote database pays a round trip per query, so the parent chain comes
+  // back in one recursive query (UNION stops on a loop) and is walked in
+  // memory, with the same rules as before: every ancestor must exist, be
+  // published and not disabled, and a loop is never visible.
+  async function ancestors(n, q = db) {
+    const byId = new Map();
+    if (!n?.parent_id) return byId;
+    const rows = await q.all(
+      `WITH RECURSIVE up(id) AS (SELECT ? UNION SELECT nodes.parent_id FROM up JOIN nodes ON nodes.id=up.id WHERE nodes.parent_id IS NOT NULL)
+       SELECT nodes.* FROM nodes WHERE id IN (SELECT id FROM up)`,
+      n.parent_id,
+    );
+    for (const r of rows) byId.set(r.id, r);
+    return byId;
+  }
+  function visibleIn(node, byId) {
     if (!node || node.status !== "published" || node.disabled) return false;
     let current = node;
     const seen = new Set();
     while (current.parent_id) {
       if (seen.has(current.id)) return false;
       seen.add(current.id);
-      current = db
-        .prepare("SELECT * FROM nodes WHERE id=?")
-        .get(current.parent_id);
+      current = byId.get(current.parent_id);
       if (!current || current.status !== "published" || current.disabled)
         return false;
     }
     return true;
   }
-  function node(id) {
-    return db.prepare("SELECT * FROM nodes WHERE id=?").get(id);
+  async function visible(node, q = db) {
+    if (!node || node.status !== "published" || node.disabled) return false;
+    return visibleIn(node, await ancestors(node, q));
   }
-  function enrollmentAllows(user, n) {
+  async function node(id, q = db) {
+    return q.get("SELECT * FROM nodes WHERE id=?", id);
+  }
+  function enrollmentAllowsIn(user, n, byId) {
     if (user.role !== "student") return true;
     if (!user.enrollment) return false;
     const chosen = JSON.parse(user.enrollment);
     let p = n;
-    while (p && p.kind !== "year") p = p.parent_id ? node(p.parent_id) : null;
+    const seen = new Set();
+    while (p && p.kind !== "year") {
+      if (seen.has(p.id)) return false;
+      seen.add(p.id);
+      p = p.parent_id ? byId.get(p.parent_id) : null;
+    }
     return p?.id === chosen.yearId;
   }
   // The three lessons of «كنوز مصر» are bundled with the app (server/demo.mjs:
@@ -222,15 +263,17 @@ export function createApp({
       ...(own.notice ? { notice: own.notice } : {}),
     };
   }
-  function lessonFor(id, user) {
-    const n = node(id);
+  async function lessonFor(id, user) {
+    // The lesson and its whole parent chain in one query.
+    const byId = await ancestors({ parent_id: id });
+    const n = byId.get(id);
     if (!n || n.kind !== "lesson") fail(404, "الدرس غير موجود");
     if (["super_admin", "content_admin"].includes(user.role)) return n;
-    if (!visible(n) || !enrollmentAllows(user, n))
+    if (!visibleIn(n, byId) || !enrollmentAllowsIn(user, n, byId))
       fail(403, "الدرس غير متاح لتسجيلك الدراسي");
     return n;
   }
-  function validateNode(input, old) {
+  async function validateNode(input, old, q = db) {
     const n = { ...old, ...input };
     if (typeof n.id !== "string" || !/^[a-zA-Z0-9_-]{1,100}$/.test(n.id))
       fail(400, "معرّف المحتوى غير صالح");
@@ -244,13 +287,13 @@ export function createApp({
     n.parentId = n.parentId || null;
     if (n.kind === "stage" && n.parentId) fail(400, "المرحلة جذر المنهج");
     if (n.kind !== "stage") {
-      const parent = node(n.parentId);
+      const parent = await node(n.parentId, q);
       if (!parent || kinds.indexOf(parent.kind) !== kinds.indexOf(n.kind) - 1)
         fail(400, "تسلسل المنهج غير صحيح");
       let p = parent;
       while (p) {
         if (p.id === n.id) fail(400, "دورة غير صالحة في المنهج");
-        p = p.parent_id ? node(p.parent_id) : null;
+        p = p.parent_id ? await node(p.parent_id, q) : null;
       }
     }
     n.status = n.status || "draft";
@@ -341,27 +384,25 @@ export function createApp({
     }
     return n;
   }
-  function saveNode(input, user) {
-    const prior = node(input.id);
-    const n = validateNode(input, unpack(prior));
+  // Its reads and writes go through `q`; callers that save more than one
+  // statement's worth run it inside a transaction (saveNodeAtomically).
+  async function saveNode(input, user, q) {
+    const prior = await node(input.id, q);
+    const n = await validateNode(input, unpack(prior), q);
     if (prior)
-      db.prepare(
-        "INSERT INTO history(node_id,snapshot,actor_id) VALUES(?,?,?)",
-      ).run(n.id, JSON.stringify(unpack(prior)), user.id);
-    db.prepare(
-      `INSERT INTO nodes(id,parent_id,kind,title,status,disabled,sort_order,content) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET parent_id=excluded.parent_id,kind=excluded.kind,title=excluded.title,status=excluded.status,disabled=excluded.disabled,sort_order=excluded.sort_order,content=excluded.content,version=nodes.version+1,updated_at=CURRENT_TIMESTAMP`,
-    ).run(
-      n.id,
+      await q.run("INSERT INTO history(node_id,snapshot,actor_id) VALUES(?,?,?)", n.id, JSON.stringify(unpack(prior)), user.id);
+    await q.run(`INSERT INTO nodes(id,parent_id,kind,title,status,disabled,sort_order,content) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET parent_id=excluded.parent_id,kind=excluded.kind,title=excluded.title,status=excluded.status,disabled=excluded.disabled,sort_order=excluded.sort_order,content=excluded.content,version=nodes.version+1,updated_at=CURRENT_TIMESTAMP`, n.id,
       n.parentId,
       n.kind,
       n.title,
       n.status,
       +n.disabled,
       n.order,
-      JSON.stringify(n.content),
-    );
-    return unpack(node(n.id));
+      JSON.stringify(n.content));
+    return unpack(await node(n.id, q));
   }
+  // The history snapshot and the node change commit together.
+  const saveNodeAtomically = (input, user) => db.transaction((tx) => saveNode(input, user, tx));
   async function body(req, binary = false) {
     const cap = binary ? 25 * 1024 * 1024 : 1024 * 1024;
     let chunks = [],
@@ -397,82 +438,73 @@ export function createApp({
     }
     if (++entry.count > max) fail(429, "محاولات كثيرة؛ انتظر قليلًا");
   }
-  function report(user) {
+  async function report(user) {
     let users =
       user.role === "teacher"
-        ? db
-            .prepare(
-              "SELECT * FROM users WHERE role='student' AND teacher_id=?",
-            )
-            .all(user.id)
-        : db.prepare("SELECT * FROM users WHERE role='student'").all();
-    return users.map((u) => ({
-      ...safeUser(u),
-      xp: db
-        .prepare(
-          "SELECT COALESCE(SUM(xp),0) AS xp FROM rewards WHERE user_id=?",
-        )
-        .get(u.id).xp,
-      completed: db
-        .prepare(
-          "SELECT lesson_id AS lessonId,xp,created_at AS completedAt FROM rewards WHERE user_id=?",
-        )
-        .all(u.id),
-      answers: db
-        .prepare(
-          "SELECT lesson_id AS lessonId,question_id AS questionId,correct,attempts FROM answers WHERE user_id=?",
-        )
-        .all(u.id),
-    }));
+        ? await db.all("SELECT * FROM users WHERE role='student' AND teacher_id=?", user.id)
+        : await db.all("SELECT * FROM users WHERE role='student'");
+    // Two queries for the whole class instead of three per student.
+    const [rewardRows, answerRows] = await Promise.all([
+      db.all("SELECT user_id,lesson_id AS lessonId,xp,created_at AS completedAt FROM rewards ORDER BY rowid"),
+      db.all("SELECT user_id,lesson_id AS lessonId,question_id AS questionId,correct,attempts FROM answers ORDER BY rowid"),
+    ]);
+    const byUser = (rows) => {
+      const m = new Map();
+      for (const { user_id, ...r } of rows) {
+        if (!m.has(user_id)) m.set(user_id, []);
+        m.get(user_id).push(r);
+      }
+      return m;
+    };
+    const rewardsOf = byUser(rewardRows), answersOf = byUser(answerRows);
+    return users.map((u) => {
+      const completed = rewardsOf.get(u.id) || [];
+      return {
+        ...safeUser(u),
+        xp: completed.reduce((sum, r) => sum + r.xp, 0),
+        completed,
+        answers: answersOf.get(u.id) || [],
+      };
+    });
   }
-  const questionCount = (lessonId) => {
-    const n = node(lessonId);
+  const questionCount = async (lessonId) => {
+    const n = await node(lessonId);
     return n ? (lessonContent(n).questions || []).filter((q) => !q.duplicateOf).length : 0;
   };
-  function progressFor(id) {
-    const rewards = db
-      .prepare(
-        "SELECT lesson_id AS lessonId,xp,created_at AS completedAt FROM rewards WHERE user_id=?",
-      )
-      .all(id);
-    const answers = db
-      .prepare(
-        "SELECT lesson_id AS lessonId,question_id AS questionId,correct,attempts FROM answers WHERE user_id=?",
-      )
-      .all(id);
-    const states = db
-      .prepare(
-        "SELECT lesson_id AS lessonId,state,updated_at AS updatedAt FROM learning_state WHERE user_id=? ORDER BY updated_at DESC",
-      )
-      .all(id);
+  async function progressFor(id) {
+    const rewards = await db.all("SELECT lesson_id AS lessonId,xp,created_at AS completedAt FROM rewards WHERE user_id=?", id);
+    const answers = await db.all("SELECT lesson_id AS lessonId,question_id AS questionId,correct,attempts FROM answers WHERE user_id=?", id);
+    const states = await db.all("SELECT lesson_id AS lessonId,state,updated_at AS updatedAt FROM learning_state WHERE user_id=? ORDER BY updated_at DESC", id);
     const ids = new Set([
       ...rewards.map((r) => r.lessonId),
       ...answers.map((a) => a.lessonId),
       ...states.map((s) => s.lessonId),
     ]);
-    const lessons = [...ids].map((lessonId) => {
+    const lessons = [];
+    for (const lessonId of ids) {
       const reward = rewards.find((r) => r.lessonId === lessonId);
-      return {
+      const total = await questionCount(lessonId);
+      lessons.push({
         lessonId,
-        title: node(lessonId)?.title || lessonId,
+        title: (await node(lessonId))?.title || lessonId,
         completed: !!reward,
         correctCount: answers.filter(
           (a) => a.lessonId === lessonId && a.correct,
         ).length,
-        totalQuestions: questionCount(lessonId),
+        totalQuestions: total,
         percent: Math.round(
           (100 *
             answers.filter((a) => a.lessonId === lessonId && a.correct)
               .length) /
-            Math.max(1, questionCount(lessonId)),
+            Math.max(1, total),
         ),
         state: JSON.parse(
           states.find((s) => s.lessonId === lessonId)?.state || "{}",
         ),
         xp: reward?.xp || 0,
         completedAt: reward?.completedAt || null,
-      };
-    });
+      });
+    }
     return {
       lastLessonId: states[0]?.lessonId || null,
       xp: rewards.reduce((s, r) => s + r.xp, 0),
@@ -515,21 +547,32 @@ export function createApp({
         ? new URL(allowedOrigin.trim()).origin
         : `${req.socket.encrypted ? "https" : "http"}://${req.headers.host}`;
       if (origin && origin !== expected) fail(403, "مصدر الطلب غير مسموح");
-      if (path === "/api/health" && method === "GET")
+      // Until the database is ready (Turso: connected, schema checked) every
+      // other request gets 503; nothing is served from a stand-in database.
+      if (path === "/api/health" && method === "GET") {
+        if (readyError) fail(503, "الخدمة غير جاهزة", "database");
+        await ready;
+        await db.ping();
         return send({ ok: true });
+      }
+      if (readyError) fail(503, "قاعدة البيانات غير متاحة الآن. حاول بعد قليل.", "database");
+      await ready;
       const cookie = /lamis_session=([^;]+)/.exec(
         req.headers.cookie || "",
       )?.[1];
-      const session = cookie
-        ? db
-            .prepare("SELECT * FROM sessions WHERE token=? AND expires>?")
-            .get(digest(cookie), Date.now())
+      // Session and account in one query (one round trip to a remote
+      // database). A session of a disabled account counts as no session.
+      const signedIn = cookie
+        ? await db.get(
+            "SELECT users.*, sessions.token AS s_token, sessions.csrf AS s_csrf, sessions.expires AS s_expires FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token=? AND sessions.expires>? AND users.disabled=0",
+            digest(cookie), Date.now())
         : null;
-      const user = session
-        ? db
-            .prepare("SELECT * FROM users WHERE id=? AND disabled=0")
-            .get(session.user_id)
-        : null;
+      let session = null, user = null;
+      if (signedIn) {
+        const { s_token, s_csrf, s_expires, ...account } = signedIn;
+        session = { token: s_token, user_id: account.id, csrf: s_csrf, expires: s_expires };
+        user = account;
+      }
       viewer = user;
       // Signing out with a session that already ended is not an error: the
       // browser clears its side either way.
@@ -584,12 +627,10 @@ export function createApp({
         if (!["super_admin", "content_admin"].includes(user.role))
           fail(403, "ليس لديك صلاحية إدارة المحتوى");
       };
-      const startSession = (u) => {
+      const startSession = async (u) => {
         const raw = token(),
           csrf = token();
-        db.prepare(
-          "INSERT INTO sessions(token,user_id,csrf,expires) VALUES(?,?,?,?)",
-        ).run(digest(raw), u.id, csrf, Date.now() + 7 * 86400000);
+        await db.run("INSERT INTO sessions(token,user_id,csrf,expires) VALUES(?,?,?,?)", digest(raw), u.id, csrf, Date.now() + 7 * 86400000);
         headers["Set-Cookie"] =
           `lamis_session=${raw}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${process.env.COOKIE_SECURE === "true" ? "; Secure" : ""}`;
         return { user: safeUser(u), csrfToken: csrf };
@@ -605,13 +646,13 @@ export function createApp({
       const actMatch = path.match(
         /^\/api\/(demo\/)?lessons\/([^/]+)\/(book|expedition|trace|build-map)(?:\/(check))?$/,
       );
-      let record = () => {};
+      let record = async () => {};
       if (actMatch) {
         if (!DEMO_IDS.includes(actMatch[2])) fail(404, "لا يوجد هذا النشاط لهذا الدرس");
         if (!actMatch[1]) {
           auth();
-          if (!bundled(lessonFor(actMatch[2], user))) fail(404, "لا يوجد هذا النشاط لهذا الدرس");
-          record = (kind, itemId) => logEvent(db, user, actMatch[2], kind, itemId, true);
+          if (!bundled(await lessonFor(actMatch[2], user))) fail(404, "لا يوجد هذا النشاط لهذا الدرس");
+          record = async (kind, itemId) => logEvent(db, user, actMatch[2], kind, itemId, true);
         }
       }
       const actPath = actMatch
@@ -648,7 +689,7 @@ export function createApp({
           if (!result) fail(400, "الخطوة غير موجودة");
           // A student's journey steps in their classroom go to their learning record.
           if (result.correct && (b.step === "final" || (b.step === "use" && expMatch[1] !== "lesson-1")))
-            record("journey", b.step === "final" ? "final" : b.missionId);
+            await record("journey", b.step === "final" ? "final" : b.missionId);
           return send(result);
         }
         fail(405, "العملية غير متاحة");
@@ -666,7 +707,7 @@ export function createApp({
           const tb = await body(req);
           const result = checkTraceMap(traceMatch[1], tb);
           if (!result) fail(400, "المحاولة غير صالحة");
-          if (tb.step === "draw" && tb.stage === "alone" && result.passed) record("trace", "alone");
+          if (tb.step === "draw" && tb.stage === "alone" && result.passed) await record("trace", "alone");
           return send(result);
         }
         fail(405, "العملية غير متاحة");
@@ -686,7 +727,7 @@ export function createApp({
           const bb = await body(req);
           const result = checkBuildMap(buildMatch[1], bb);
           if (!result) fail(400, "المحاولة غير صالحة");
-          if (result.correct && bb.itemId) record("build-map", bb.itemId);
+          if (result.correct && bb.itemId) await record("build-map", bb.itemId);
           return send(result);
         }
         fail(405, "العملية غير متاحة");
@@ -710,7 +751,7 @@ export function createApp({
       const hasConsent = () => consentGet(consentKey());
       // The M6 gate for this request: who asks is the signed-in account, or
       // the visitor (whose tab id only splits the shared visitor pool).
-      const admitFor = (route) => (messages, maxTokens) => {
+      const admitFor = (route) => async (messages, maxTokens) => {
         const tab = String(req.headers["x-help-session"] || "");
         return guard.admit({ route, user, visitorTab: /^[a-z0-9-]{8,64}$/i.test(tab) ? tab : null, model: ai.model, inputChars: JSON.stringify(messages).length, maxTokens, clientSignal: clientGone.signal });
       };
@@ -755,7 +796,7 @@ export function createApp({
           if (r.error) fail(r.error, r.message);
           return send({ ...r, consent });
         }
-        const r = learning.checkApply({ actor: helpActor(), user, lessonId, q, answer: b.answer });
+        const r = await learning.checkApply({ actor: helpActor(), user, lessonId, q, answer: b.answer });
         if (r.error) fail(r.error, r.message);
         return send(r);
       };
@@ -774,7 +815,7 @@ export function createApp({
             fail(400, "الإجابة غير صالحة");
           const q = fullContent(demoMatch[1])?.questions.find((x) => x.id === b.questionId);
           if (!q) fail(400, "السؤال غير موجود");
-          const check = learning.check({ actor: helpActor(), user, lessonId: demoMatch[1], q, answer: b.answer });
+          const check = await learning.check({ actor: helpActor(), user, lessonId: demoMatch[1], q, answer: b.answer });
           if (check.empty) return send({ demo: true, empty: true, correct: false, questionId: q.id, ...check });
           const result = demoAnswer(b.questionId, b.answer, demoMatch[1], Math.max(1, check.wrong));
           // The sample keeps nothing in an account: a signed-in student's
@@ -813,7 +854,7 @@ export function createApp({
       // Today's AI usage and limits for administrators (counts only).
       if (path === "/api/admin/ai-usage" && method === "GET") {
         admin();
-        return send(guard.today());
+        return send(await guard.today());
       }
       if (path === "/api/ai/status" && method === "GET")
         return send({
@@ -846,25 +887,27 @@ export function createApp({
         // Students and parents may sign up; staff accounts come from the admin.
         if (b.role && !["student", "parent"].includes(b.role))
           fail(403, "التسجيل العام للطلاب وأولياء الأمور فقط");
-        if (db.prepare("SELECT id FROM users WHERE email=?").get(email))
+        if (await db.get("SELECT id FROM users WHERE email=?", email))
           fail(409, "البريد مسجل بالفعل");
         const id = token().slice(0, 24);
-        db.prepare(
-          "INSERT INTO users(id,name,email,password,role) VALUES(?,?,?,?,?)",
-        ).run(id, name, email, hashPassword(password), b.role === "parent" ? "parent" : "student");
+        // Two sign-ups with one email at the same moment: the second insert
+        // hits the UNIQUE email and gets the same answer as the check above.
+        await db
+          .run("INSERT INTO users(id,name,email,password,role) VALUES(?,?,?,?,?)", id, name, email, hashPassword(password), b.role === "parent" ? "parent" : "student")
+          .catch((e) => (isUniqueViolation(e) ? fail(409, "البريد مسجل بالفعل") : Promise.reject(e)));
         return send(
-          startSession(db.prepare("SELECT * FROM users WHERE id=?").get(id)),
+          await startSession(await db.get("SELECT * FROM users WHERE id=?", id)),
           201,
         );
       }
       // One-time administrator recovery: answers like an unknown route unless
       // it is configured, open, unused and not closed by wrong secrets.
       if (path === RECOVERY_PATH) {
-        if (method !== "POST" || !recovery.active()) fail(404, "المسار غير موجود");
+        if (method !== "POST" || !(await recovery.active())) fail(404, "المسار غير موجود");
         rate(`recover:${req.socket.remoteAddress}`, 5);
         // The secret and password travel in the body only, never in a URL.
         if (url.search) fail(400, "أرسل البيانات في جسم الطلب فقط");
-        const r = recovery.attempt(await body(req));
+        const r = await recovery.attempt(await body(req));
         if (r.status === 404) fail(404, "المسار غير موجود");
         if (r.status !== 200) fail(r.status, r.error);
         return send(r.body);
@@ -872,15 +915,13 @@ export function createApp({
       if (path === "/api/auth/login" && method === "POST") {
         rate(`auth:${req.socket.remoteAddress}`);
         const b = await body(req),
-          u = db.prepare("SELECT * FROM users WHERE email=?").get(
-            String(b.username || b.email || "")
+          u = await db.get("SELECT * FROM users WHERE email=?", String(b.username || b.email || "")
               .trim()
-              .toLowerCase(),
-          );
+              .toLowerCase());
         const pass = String(b.password || "");
         if (pass.length > 200 || !u || u.disabled || !verify(pass, u.password))
           fail(401, "البريد أو كلمة المرور غير صحيحة");
-        return send(startSession(u));
+        return send(await startSession(u));
       }
       if (path === "/api/auth/me" && method === "GET") {
         // A cookie that is no longer a valid session is cleared here, so the
@@ -890,17 +931,16 @@ export function createApp({
       }
       if (path === "/api/auth/logout" && method === "POST") {
         consents.delete(consentKey());
-        db.prepare("DELETE FROM sessions WHERE token=?").run(session.token);
+        await db.run("DELETE FROM sessions WHERE token=?", session.token);
         headers["Set-Cookie"] =
           "lamis_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0";
         return send({ ok: true });
       }
       if (path === "/api/catalog" && method === "GET") {
         auth();
-        let ns = db
-          .prepare("SELECT * FROM nodes ORDER BY sort_order,title")
-          .all()
-          .filter(visible);
+        const all = await db.all("SELECT * FROM nodes ORDER BY sort_order,title");
+        const byId = new Map(all.map((n) => [n.id, n]));
+        const ns = all.filter((n) => visibleIn(n, byId));
         return send({
           nodes: ns.map((n) => {
             const out = unpack(n);
@@ -923,42 +963,38 @@ export function createApp({
         const fields = ["stageId", "gradeId", "termId", "yearId"];
         let prior = null;
         for (let i = 0; i < 4; i++) {
-          const n = node(b[fields[i]]);
+          const n = await node(b[fields[i]]);
           if (
             !n ||
             n.kind !== kinds[i] ||
-            !visible(n) ||
+            !(await visible(n)) ||
             (prior && n.parent_id !== prior.id)
           )
             fail(400, "اختيارات التسجيل الدراسي غير مترابطة");
           prior = n;
         }
         const enrollment = Object.fromEntries(fields.map((f) => [f, b[f]]));
-        db.prepare("UPDATE users SET enrollment=? WHERE id=?").run(
-          JSON.stringify(enrollment),
-          user.id,
-        );
+        await db.run("UPDATE users SET enrollment=? WHERE id=?", JSON.stringify(enrollment),
+          user.id);
         return send({
           enrollment,
           user: safeUser(
-            db.prepare("SELECT * FROM users WHERE id=?").get(user.id),
+            await db.get("SELECT * FROM users WHERE id=?", user.id),
           ),
         });
       }
       if (path === "/api/admin/nodes" && method === "GET") {
         admin();
         return send({
-          nodes: db
-            .prepare("SELECT * FROM nodes ORDER BY sort_order,title")
-            .all()
+          nodes: (await db.all("SELECT * FROM nodes ORDER BY sort_order,title"))
             .map(unpack),
         });
       }
       if (path === "/api/admin/nodes" && method === "POST") {
         admin();
         const b = await body(req);
-        if (node(b.id)) fail(409, "المعرّف موجود بالفعل");
-        return send({ node: saveNode(b, user) }, 201);
+        if (await node(b.id)) fail(409, "المعرّف موجود بالفعل");
+        return send({ node: await saveNodeAtomically(b, user) }, 201);
       }
       const historyMatch = path.match(
         /^\/api\/admin\/nodes\/([^/]+)\/(history|restore)$/,
@@ -967,9 +1003,7 @@ export function createApp({
         admin();
         if (historyMatch[2] === "history" && method === "GET")
           return send({
-            history: db
-              .prepare("SELECT * FROM history WHERE node_id=? ORDER BY id DESC")
-              .all(historyMatch[1])
+            history: (await db.all("SELECT * FROM history WHERE node_id=? ORDER BY id DESC", historyMatch[1]))
               .map((h) => ({
                 id: h.id,
                 snapshot: JSON.parse(h.snapshot),
@@ -978,28 +1012,24 @@ export function createApp({
           });
         if (historyMatch[2] === "restore" && method === "POST") {
           const b = await body(req),
-            h = db
-              .prepare("SELECT * FROM history WHERE id=? AND node_id=?")
-              .get(b.historyId, historyMatch[1]);
+            h = await db.get("SELECT * FROM history WHERE id=? AND node_id=?", b.historyId, historyMatch[1]);
           if (!h) fail(404, "الإصدار غير موجود");
-          return send({ node: saveNode(JSON.parse(h.snapshot), user) });
+          return send({ node: await saveNodeAtomically(JSON.parse(h.snapshot), user) });
         }
       }
       const nodeMatch = path.match(/^\/api\/admin\/nodes\/([^/]+)$/);
       if (nodeMatch && method === "PUT") {
         admin();
-        if (!node(nodeMatch[1])) fail(404, "المحتوى غير موجود");
+        if (!(await node(nodeMatch[1]))) fail(404, "المحتوى غير موجود");
         return send({
-          node: saveNode({ ...(await body(req)), id: nodeMatch[1] }, user),
+          node: await saveNodeAtomically({ ...(await body(req)), id: nodeMatch[1] }, user),
         });
       }
       if (path === "/api/admin/export" && method === "GET") {
         admin();
         return send({
           schemaVersion: 1,
-          nodes: db
-            .prepare("SELECT * FROM nodes ORDER BY rowid")
-            .all()
+          nodes: (await db.all("SELECT * FROM nodes ORDER BY rowid"))
             .map(unpack),
         });
       }
@@ -1008,28 +1038,22 @@ export function createApp({
         const b = await body(req);
         if (!Array.isArray(b.nodes) || b.nodes.length > 1000)
           fail(400, "قائمة الاستيراد غير صالحة");
-        db.exec("BEGIN IMMEDIATE");
-        try {
+        // All or nothing: one invalid node rolls back the whole import.
+        await db.transaction(async (tx) => {
           const ids = new Set();
           for (const n of b.nodes) {
             if (ids.has(n.id)) fail(400, "معرّفات مكررة");
             ids.add(n.id);
-            saveNode(n, user);
+            await saveNode(n, user, tx);
           }
-          db.exec("COMMIT");
-        } catch (e) {
-          db.exec("ROLLBACK");
-          throw e;
-        }
+        });
         return send({ ok: true, count: b.nodes.length });
       }
       if (path === "/api/admin/users" && method === "GET") {
         auth();
         if (user.role !== "super_admin") fail(403, "للمشرف الرئيسي فقط");
         return send({
-          users: db
-            .prepare("SELECT * FROM users ORDER BY created_at DESC")
-            .all()
+          users: (await db.all("SELECT * FROM users ORDER BY created_at DESC"))
             .map(safeUser),
         });
       }
@@ -1053,30 +1077,28 @@ export function createApp({
           !roles.includes(b.role)
         )
           fail(400, "بيانات الحساب غير صالحة");
-        if (db.prepare("SELECT id FROM users WHERE email=?").get(email))
+        if (await db.get("SELECT id FROM users WHERE email=?", email))
           fail(409, "البريد مسجل");
         if (
           b.teacherId &&
-          db.prepare("SELECT role FROM users WHERE id=?").get(b.teacherId)
+          (await db.get("SELECT role FROM users WHERE id=?", b.teacherId))
             ?.role !== "teacher"
         )
           fail(400, "المعلم غير صالح");
         const id = token().slice(0, 24);
-        db.prepare(
-          "INSERT INTO users(id,name,email,password,role,teacher_id,disabled) VALUES(?,?,?,?,?,?,?)",
-        ).run(
-          id,
-          name,
-          email,
-          hashPassword(password),
-          b.role,
-          b.teacherId || null,
-          b.enabled === false ? 1 : 0,
-        );
+        await db
+          .run("INSERT INTO users(id,name,email,password,role,teacher_id,disabled) VALUES(?,?,?,?,?,?,?)", id,
+            name,
+            email,
+            hashPassword(password),
+            b.role,
+            b.teacherId || null,
+            b.enabled === false ? 1 : 0)
+          .catch((e) => (isUniqueViolation(e) ? fail(409, "البريد مسجل") : Promise.reject(e)));
         return send(
           {
             user: safeUser(
-              db.prepare("SELECT * FROM users WHERE id=?").get(id),
+              await db.get("SELECT * FROM users WHERE id=?", id),
             ),
           },
           201,
@@ -1087,7 +1109,7 @@ export function createApp({
         auth();
         if (user.role !== "super_admin") fail(403, "للمشرف الرئيسي فقط");
         const b = await body(req),
-          u = db.prepare("SELECT * FROM users WHERE id=?").get(um[1]);
+          u = await db.get("SELECT * FROM users WHERE id=?", um[1]);
         if (!u) fail(404, "المستخدم غير موجود");
         if (b.role && !roles.includes(b.role)) fail(400, "دور غير صالح");
         if (
@@ -1096,23 +1118,17 @@ export function createApp({
         )
           fail(400, "لا يمكنك إزالة صلاحيتك الرئيسية");
         if (b.teacherId) {
-          const t = db
-            .prepare("SELECT * FROM users WHERE id=?")
-            .get(b.teacherId);
+          const t = await db.get("SELECT * FROM users WHERE id=?", b.teacherId);
           if (t?.role !== "teacher") fail(400, "المعلم غير صالح");
         }
-        db.prepare(
-          "UPDATE users SET role=?,teacher_id=?,disabled=? WHERE id=?",
-        ).run(
-          b.role || u.role,
+        await db.run("UPDATE users SET role=?,teacher_id=?,disabled=? WHERE id=?", b.role || u.role,
           b.teacherId === undefined ? u.teacher_id : b.teacherId || null,
           b.enabled === undefined ? u.disabled : b.enabled ? 0 : 1,
-          u.id,
-        );
-        db.prepare("DELETE FROM sessions WHERE user_id=?").run(u.id);
+          u.id);
+        await db.run("DELETE FROM sessions WHERE user_id=?", u.id);
         return send({
           user: safeUser(
-            db.prepare("SELECT * FROM users WHERE id=?").get(u.id),
+            await db.get("SELECT * FROM users WHERE id=?", u.id),
           ),
         });
       }
@@ -1122,14 +1138,14 @@ export function createApp({
         auth();
         if (user.role !== "student") fail(403, "كود الربط من حساب الطالب فقط");
         rate(`code:${user.id}`, 10);
-        return send(newLinkCode(db, user.id, randomBytes));
+        return send(await newLinkCode(db, user.id, randomBytes));
       }
       // Check a code first: the parent sees whose account it is before linking.
       if (path === "/api/parent/link/preview" && method === "POST") {
         auth();
         if (user.role !== "parent") fail(403, "لحساب ولي الأمر فقط");
         rate(`link:${user.id}`, 20);
-        const child = previewLinkCode(db, (await body(req)).code);
+        const child = await previewLinkCode(db, (await body(req)).code);
         if (!child) fail(400, "الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا من حساب طفلك.");
         return send({ child });
       }
@@ -1137,7 +1153,7 @@ export function createApp({
         auth();
         if (user.role !== "parent") fail(403, "لحساب ولي الأمر فقط");
         rate(`link:${user.id}`, 10);
-        const studentId = useLinkCode(db, user.id, (await body(req)).code);
+        const studentId = await useLinkCode(db, user.id, (await body(req)).code);
         if (!studentId) fail(400, "الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا من حساب طفلك.");
         return send({ linked: true });
       }
@@ -1146,14 +1162,12 @@ export function createApp({
         auth();
         if (user.role !== "parent") fail(403, "لحساب ولي الأمر فقط");
         if (method === "GET" && !parentMatch[1]) {
-          const children = db
-            .prepare("SELECT u.* FROM parent_links p JOIN users u ON u.id=p.student_id WHERE p.parent_id=? AND u.disabled=0 ORDER BY p.created_at")
-            .all(user.id);
+          const children = await db.all("SELECT u.* FROM parent_links p JOIN users u ON u.id=p.student_id WHERE p.parent_id=? AND u.disabled=0 ORDER BY p.created_at", user.id);
           const period = new URL(req.url, "http://x").searchParams.get("period") || "all";
-          return send({ parent: { name: user.name }, children: children.map((c) => childReport(db, c, period)) });
+          return send({ parent: { name: user.name }, children: await Promise.all(children.map((c) => childReport(db, c, period))) });
         }
         if (method === "DELETE" && parentMatch[1]) {
-          db.prepare("DELETE FROM parent_links WHERE parent_id=? AND student_id=?").run(user.id, parentMatch[1]);
+          await db.run("DELETE FROM parent_links WHERE parent_id=? AND student_id=?", user.id, parentMatch[1]);
           return send({ unlinked: true });
         }
         fail(405, "العملية غير متاحة");
@@ -1162,10 +1176,12 @@ export function createApp({
         auth();
         if (!["super_admin", "content_admin", "teacher"].includes(user.role))
           fail(403, "لا تملك صلاحية التقارير");
-        return send({ students: report(user) });
+        return send({ students: await report(user) });
       }
       if (path === "/api/admin/media" && method === "POST") {
         admin();
+        if (!uploadsAllowed())
+          fail(409, "رفع الملفات متوقف مؤقتًا حتى يتوفر تخزين دائم للوسائط، حتى لا يضيع الملف بعد إعادة تشغيل الخادم. وسائط الدروس المضمّنة تعمل كما هي.", "uploads");
         const mime = (req.headers["content-type"] || "").split(";")[0];
         const bytes = await body(req, true);
         const checks = {
@@ -1198,9 +1214,7 @@ export function createApp({
           flag: "wx",
           mode: 0o600,
         });
-        db.prepare(
-          "INSERT INTO media(id,filename,mime,size,owner_id) VALUES(?,?,?,?,?)",
-        ).run(id, filename, mime, bytes.length, user.id);
+        await db.run("INSERT INTO media(id,filename,mime,size,owner_id) VALUES(?,?,?,?,?)", id, filename, mime, bytes.length, user.id);
         return send(
           { media: { id, url: `/api/media/${id}`, mime, size: bytes.length } },
           201,
@@ -1209,18 +1223,13 @@ export function createApp({
       const mm = path.match(/^\/api\/media\/([a-z0-9]+)$/);
       if (mm && method === "GET") {
         auth();
-        const media = db.prepare("SELECT * FROM media WHERE id=?").get(mm[1]);
+        const media = await db.get("SELECT * FROM media WHERE id=?", mm[1]);
         if (!media) fail(404, "الوسائط غير موجودة");
         if (!["super_admin", "content_admin"].includes(user.role)) {
-          const permitted = db
-            .prepare("SELECT * FROM nodes WHERE kind='lesson'")
-            .all()
-            .some(
-              (n) =>
-                visible(n) &&
-                enrollmentAllows(user, n) &&
-                n.content.includes(`/api/media/${media.id}`),
-            );
+          const all = await db.all("SELECT * FROM nodes");
+          const byId = new Map(all.map((n) => [n.id, n]));
+          const permitted = all.some((n) => n.kind === "lesson" && visibleIn(n, byId) &&
+            enrollmentAllowsIn(user, n, byId) && n.content.includes(`/api/media/${media.id}`));
           if (!permitted) fail(403, "هذه الوسائط غير متاحة في دروسك");
         }
         res.writeHead(200, {
@@ -1235,14 +1244,14 @@ export function createApp({
       }
       if (path === "/api/progress" && method === "GET") {
         auth();
-        return send(progressFor(user.id));
+        return send(await progressFor(user.id));
       }
       const lm = path.match(
         /^\/api\/lessons\/([^/]+)(?:\/(answers|complete|state|help|apply|ask|map-read))?$/,
       );
       if (lm) {
         auth();
-        const n = lessonFor(lm[1], user),
+        const n = await lessonFor(lm[1], user),
           lesson = unpack(n);
         // A bundled lesson opens here with its full content and activities.
         if (bundled(n)) {
@@ -1251,33 +1260,23 @@ export function createApp({
         }
         const qs = lesson.content.questions || [];
         if (method === "GET" && !lm[2]) {
-          db.prepare(
-            "INSERT INTO learning_state(user_id,lesson_id,state,updated_at) VALUES(?,?,'{}',?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET updated_at=excluded.updated_at",
-          ).run(user.id, n.id, Date.now());
+          await db.run("INSERT INTO learning_state(user_id,lesson_id,state,updated_at) VALUES(?,?,'{}',?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET updated_at=excluded.updated_at", user.id, n.id, Date.now());
           if (!["super_admin", "content_admin"].includes(user.role))
             lesson.content.questions = qs
               .filter((q) => !q.duplicateOf)
               .map(({ answer, explanation, hints, ...rest }) => rest);
+          // Three independent reads, sent together.
+          const [saved, reward, answers] = await Promise.all([
+            db.get("SELECT state FROM learning_state WHERE user_id=? AND lesson_id=?", user.id, n.id),
+            db.get("SELECT 1 FROM rewards WHERE user_id=? AND lesson_id=?", user.id, n.id),
+            db.all("SELECT question_id AS questionId,correct,attempts FROM answers WHERE user_id=? AND lesson_id=?", user.id, n.id),
+          ]);
           return send({
             lesson,
             progress: {
-              state: JSON.parse(
-                db
-                  .prepare(
-                    "SELECT state FROM learning_state WHERE user_id=? AND lesson_id=?",
-                  )
-                  .get(user.id, n.id)?.state || "{}",
-              ),
-              completed: !!db
-                .prepare(
-                  "SELECT 1 FROM rewards WHERE user_id=? AND lesson_id=?",
-                )
-                .get(user.id, n.id),
-              answers: db
-                .prepare(
-                  "SELECT question_id AS questionId,correct,attempts FROM answers WHERE user_id=? AND lesson_id=?",
-                )
-                .all(user.id, n.id),
+              state: JSON.parse(saved?.state || "{}"),
+              completed: !!reward,
+              answers,
             },
           });
         }
@@ -1323,9 +1322,7 @@ export function createApp({
             fail(400, "الموقع غير موجود");
           if (state.questionId && !qs.some((q) => q.id === state.questionId))
             fail(400, "السؤال غير موجود");
-          db.prepare(
-            "INSERT INTO learning_state(user_id,lesson_id,state,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET state=excluded.state,updated_at=excluded.updated_at",
-          ).run(user.id, n.id, JSON.stringify(state), Date.now());
+          await db.run("INSERT INTO learning_state(user_id,lesson_id,state,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET state=excluded.state,updated_at=excluded.updated_at", user.id, n.id, JSON.stringify(state), Date.now());
           return send({ state });
         }
         if (method === "POST" && lm[2] === "answers") {
@@ -1335,16 +1332,14 @@ export function createApp({
           if (!q) fail(400, "السؤال غير موجود");
           if (b.answer === undefined || JSON.stringify(b.answer).length > 20000)
             fail(400, "الإجابة غير صالحة");
-          const check = learning.check({ actor: helpActor(), user, lessonId: n.id, q, answer: b.answer });
+          const check = await learning.check({ actor: helpActor(), user, lessonId: n.id, q, answer: b.answer });
           if (check.empty) return send({ empty: true, correct: false, questionId: q.id, ...check });
           // A repeated answer is not another attempt; a shown answer earns no credit.
           if (!check.counted) return send({ ...check, questionId: q.id, hint: check.correct ? null : gradedHint(q, Math.max(1, check.wrong), b.answer), explanation: check.correct ? q.explanation || "" : "" });
           const correct = check.credit;
-          db.prepare(
-            "INSERT INTO answers(user_id,lesson_id,question_id,correct) VALUES(?,?,?,?) ON CONFLICT(user_id,lesson_id,question_id) DO UPDATE SET correct=MAX(answers.correct,excluded.correct),attempts=answers.attempts+1",
-          ).run(user.id, n.id, q.id, +correct);
+          await db.run("INSERT INTO answers(user_id,lesson_id,question_id,correct) VALUES(?,?,?,?) ON CONFLICT(user_id,lesson_id,question_id) DO UPDATE SET correct=MAX(answers.correct,excluded.correct),attempts=answers.attempts+1", user.id, n.id, q.id, +correct);
           // The classroom lesson with the same id feeds the parent report too.
-          logEvent(db, user, n.id, ["choice", "boolean"].includes(q.type) && !q.kind ? "question" : "activity", q.id, correct);
+          await logEvent(db, user, n.id, ["choice", "boolean"].includes(q.type) && !q.kind ? "question" : "activity", q.id, correct);
           return send({
             ...check,
             hint: check.correct ? null : gradedHint(q, Math.max(1, check.wrong), b.answer),
@@ -1360,17 +1355,13 @@ export function createApp({
           // A bundled lesson is complete as in the learning record: its
           // journey, its main activity and five short questions.
           if (bundled(n) && user.role === "student") {
-            if (childReport(db, user).lessons.find((l) => l.id === n.id)?.status !== "done")
+            if ((await childReport(db, user)).lessons.find((l) => l.id === n.id)?.status !== "done")
               fail(409, "أكمل رحلة الدرس ونشاطه الرئيسي وخمسة أسئلة قصيرة أولًا");
           } else if (bundled(n)) {
             // Staff preview: nothing to award.
             fail(409, "إكمال الدرس للطلاب فقط");
           }
-          const solved = bundled(n) ? qs.map((q) => q.id) : db
-            .prepare(
-              "SELECT question_id FROM answers WHERE user_id=? AND lesson_id=? AND correct=1",
-            )
-            .all(user.id, n.id)
+          const solved = bundled(n) ? qs.map((q) => q.id) : (await db.all("SELECT question_id FROM answers WHERE user_id=? AND lesson_id=? AND correct=1", user.id, n.id))
             .map((a) => a.question_id);
           if (qs.some((q) => !solved.includes(q.id)))
             fail(409, "أكمل أسئلة الدرس أولًا");
@@ -1378,17 +1369,11 @@ export function createApp({
             100,
             Math.max(0, Number(lesson.content.completionXp) || 30),
           );
-          const result = db
-            .prepare(
-              "INSERT OR IGNORE INTO rewards(user_id,lesson_id,xp) VALUES(?,?,?)",
-            )
-            .run(user.id, n.id, xp);
+          const result = await db.run("INSERT OR IGNORE INTO rewards(user_id,lesson_id,xp) VALUES(?,?,?)", user.id, n.id, xp);
           return send({
             completed: true,
             awarded: result.changes ? xp : 0,
-            xp: db
-              .prepare("SELECT SUM(xp) AS xp FROM rewards WHERE user_id=?")
-              .get(user.id).xp,
+            xp: (await db.get("SELECT SUM(xp) AS xp FROM rewards WHERE user_id=?", user.id)).xp,
           });
         }
       }
@@ -1417,10 +1402,10 @@ export function createApp({
           (typeof b.attempt !== "string" || b.attempt.length > 1000)
         )
           fail(400, "المحاولة التعليمية غير صالحة");
-        const lessonNode = lessonFor(b.lessonId, user);
+        const lessonNode = await lessonFor(b.lessonId, user);
         const lesson = unpack(lessonNode);
         if (tutor.name === "cloudflare" &&
-            (!visible(lessonNode) || lesson.content.reviewRequired !== false))
+            (!(await visible(lessonNode)) || lesson.content.reviewRequired !== false))
           fail(409, "راجع الدرس وانشره قبل استخدام المعلم المتصل");
         const assessmentQuestion = b.questionId
           ? (lesson.content.questions || []).find((q) => q.id === b.questionId)
@@ -1526,7 +1511,7 @@ export function createApp({
         // The per-message tick is not enough: this session must hold consent.
         if (!hasConsent())
           fail(400, "الموافقة على إرسال السؤال لخدمة الذكاء الاصطناعي مطلوبة");
-        const gate = guard.admit({ route: "tutor", user, model: tutor.model, inputChars: JSON.stringify(context).length + b.message.length + 1500, maxTokens: 500, clientSignal: clientGone.signal });
+        const gate = await guard.admit({ route: "tutor", user, model: tutor.model, inputChars: JSON.stringify(context).length + b.message.length + 1500, maxTokens: 500, clientSignal: clientGone.signal });
         if (!gate.ok) fail(429, gate.message, "limit");
         const output = await tutor.ask(context, b.message, gate.ticket);
         if (
@@ -1565,10 +1550,38 @@ export function createApp({
       );
     }
   }
-  return { handler, db, close: () => db.close() };
+  // app.db: the node:sqlite connection itself for sqlite (tests read and
+  // seed with it directly), null for turso. app.store: the async store.
+  return {
+    handler,
+    get db() {
+      return db?.raw ?? null;
+    },
+    get store() {
+      return db;
+    },
+    ready,
+    close: async () => {
+      await ready.catch(() => {});
+      await db?.close();
+    },
+  };
 }
-export function startServer(options = {}) {
-  const app = createApp(options);
+// Starts listening only once the database is ready. A missing or wrong
+// configuration, an unreachable Turso or an uninitialised schema stops the
+// process with a message that names no URL or token.
+export async function startServer(options = {}) {
+  let app;
+  try {
+    app = createApp(options);
+    await app.ready;
+  } catch (e) {
+    console.error(`Lamis API did not start: ${e?.message || e}`);
+    process.exitCode = 1;
+    await app?.close().catch(() => {});
+    throw e;
+  }
+  console.log(`Database: ${app.store.provider}.`);
   const server = http.createServer(app.handler);
   server.listen(
     Number(process.env.PORT || 3100),
@@ -1584,5 +1597,5 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 )
-  startServer();
+  startServer().catch(() => process.exit(1));
 

@@ -445,7 +445,7 @@ export function createMapReading({ ai }) {
         }),
       },
     ];
-    const gate = admit ? admit(messages, 200) : { ok: false };
+    const gate = admit ? await admit(messages, 200) : { ok: false };
     if (!gate.ok) return Object.assign(out, { note: gate.message || "" });
     try {
       const raw = await ai.chat(messages, { maxTokens: 200, ticket: gate.ticket });

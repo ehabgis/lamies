@@ -12,8 +12,8 @@
 //     provider reports, inside one SQLite transaction, so parallel requests
 //     cannot pass it together.
 // Only counts are stored (ai_usage): never questions, answers or keys.
-// The daily counts survive a restart when the SQLite file does (Render needs
-// its persistent disk); several server instances would need a shared store.
+// The daily counts live in the database (store.mjs): they survive a restart
+// when it does (Turso, or a persistent SQLite file).
 
 const DAY_MS = 86400000;
 const intEnv = (v, d) => {
@@ -64,32 +64,35 @@ const MESSAGES = {
 export const LIMIT_MESSAGES = MESSAGES;
 
 export function createAiGuard({ db, limits = limitsFromEnv(), now = () => Date.now(), log = console.log } = {}) {
-  if (db)
-    db.exec(
-      "CREATE TABLE IF NOT EXISTS ai_usage(day TEXT NOT NULL,scope TEXT NOT NULL,key TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,neurons REAL NOT NULL DEFAULT 0,errors INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,scope,key))",
-    );
+  // db: the async store (store.mjs); the ai_usage table is created by
+  // schema.mjs (version 5). Without a store the daily counts stay in memory.
   const day = () => new Date(now()).toISOString().slice(0, 10);
-  const get = db && db.prepare("SELECT requests, neurons FROM ai_usage WHERE day=? AND scope=? AND key=?");
-  const add = db && db.prepare(
-    "INSERT INTO ai_usage(day,scope,key,requests,neurons,errors) VALUES(?,?,?,?,?,?) ON CONFLICT(day,scope,key) DO UPDATE SET requests=requests+excluded.requests,neurons=neurons+excluded.neurons,errors=errors+excluded.errors",
-  );
+  const GET = "SELECT requests, neurons FROM ai_usage WHERE day=? AND scope=? AND key=?";
+  const ADD = "INSERT INTO ai_usage(day,scope,key,requests,neurons,errors) VALUES(?,?,?,?,?,?) ON CONFLICT(day,scope,key) DO UPDATE SET requests=requests+excluded.requests,neurons=neurons+excluded.neurons,errors=errors+excluded.errors";
   const memDaily = new Map(); // without a database (tests of single modules)
-  const read = (scope, key) => {
-    if (get) return get.get(day(), scope, key) || { requests: 0, neurons: 0 };
+  // q: the store or a transaction handle.
+  const read = async (q, scope, key) => {
+    if (q) return (await q.get(GET, day(), scope, key)) || { requests: 0, neurons: 0 };
     return memDaily.get(`${day()}|${scope}|${key}`) || { requests: 0, neurons: 0 };
   };
-  const write = (scope, key, requests, neurons, errors = 0) => {
-    if (add) return add.run(day(), scope, key, requests, neurons, errors);
+  const write = async (q, scope, key, requests, neurons, errors = 0) => {
+    if (q) return q.run(ADD, day(), scope, key, requests, neurons, errors);
     const k = `${day()}|${scope}|${key}`;
     const o = memDaily.get(k) || { requests: 0, neurons: 0 };
     memDaily.set(k, { requests: o.requests + requests, neurons: o.neurons + neurons });
   };
+  // One transaction for the store; in memory the steps run without awaiting
+  // anything in between, so they are atomic anyway.
+  const atomically = async (fn) => {
+    if (!db) return fn(null);
+    return db.transaction(fn);
+  };
   // Old days are removed once a day (counts only; nothing personal).
   let pruned = "";
-  const prune = () => {
+  const prune = async () => {
     if (!db || pruned === day()) return;
     pruned = day();
-    db.prepare("DELETE FROM ai_usage WHERE day < ?").run(new Date(now() - 14 * DAY_MS).toISOString().slice(0, 10));
+    await db.run("DELETE FROM ai_usage WHERE day < ?", new Date(now() - 14 * DAY_MS).toISOString().slice(0, 10));
   };
 
   // Per-minute windows and in-flight counts (memory; bounded).
@@ -112,10 +115,9 @@ export function createAiGuard({ db, limits = limitsFromEnv(), now = () => Date.n
 
   /**
    * Ask to call the model. who: { user } (signed in) or { visitorTab }.
-   * Returns { ok: true, ticket } or { ok: false, status: 429, reason, message }.
+   * Resolves to { ok: true, ticket } or { ok: false, status: 429, reason, message }.
    */
-  function admit({ route, user, visitorTab, model, inputChars, maxTokens, clientSignal }) {
-    prune();
+  async function admit({ route, user, visitorTab, model, inputChars, maxTokens, clientSignal }) {
     const visitor = !user;
     const actor = visitor ? `t:${visitorTab || "none"}` : `u:${user.id}`;
     const staff = !visitor && ["super_admin", "content_admin", "teacher"].includes(user.role);
@@ -123,37 +125,46 @@ export function createAiGuard({ db, limits = limitsFromEnv(), now = () => Date.n
       log(`[ai] route=${route} outcome=limited reason=${reason} who=${visitor ? "visitor" : staff ? "staff" : "student"}`);
       return { ok: false, status: 429, reason, message: MESSAGES[reason] };
     };
-    // Concurrency first (nothing to undo).
+    // Concurrency and per-minute first, before anything is awaited, so two
+    // parallel requests cannot both see a free slot.
     if (total >= limits.maxConcurrent || (inFlight.get(actor) || 0) >= limits.userConcurrent) return refuse("busy");
-    // Per minute.
     if (visitor) {
       if (!hit(`vt:${actor}`, limits.visitorTabPerMinute) || !hit("vp:pool", limits.visitorPerMinute)) return refuse("minute");
     } else if (!hit(`m:${actor}`, limits.perMinute)) return refuse("minute");
+    // Hold the slot now; give it back if the daily check refuses or fails.
+    total += 1;
+    inFlight.set(actor, (inFlight.get(actor) || 0) + 1);
+    const release = () => {
+      total -= 1;
+      const left = (inFlight.get(actor) || 1) - 1;
+      if (left) inFlight.set(actor, left);
+      else inFlight.delete(actor);
+    };
     // Daily, reserved atomically.
     const estimate = estimateNeurons({ model, inputChars, maxTokens });
     let refused = null;
     try {
-      db?.exec("BEGIN IMMEDIATE");
-      const all = read("global", "");
-      if (all.neurons + estimate > limits.dailyNeurons) refused = "global";
-      else if (visitor && read("visitors", "").neurons + estimate > limits.visitorDailyNeurons) refused = "visitors";
-      else if (!visitor && read("account", actor).requests >= (staff ? limits.staffDaily : limits.studentDaily)) refused = "account";
-      if (!refused) {
-        write("global", "", 1, estimate);
-        if (visitor) write("visitors", "", 1, estimate);
-        else write("account", actor, 1, estimate);
-      }
-      db?.exec("COMMIT");
+      await prune();
+      await atomically(async (tx) => {
+        const all = await read(tx, "global", "");
+        if (all.neurons + estimate > limits.dailyNeurons) refused = "global";
+        else if (visitor && (await read(tx, "visitors", "")).neurons + estimate > limits.visitorDailyNeurons) refused = "visitors";
+        else if (!visitor && (await read(tx, "account", actor)).requests >= (staff ? limits.staffDaily : limits.studentDaily)) refused = "account";
+        if (!refused) {
+          await write(tx, "global", "", 1, estimate);
+          if (visitor) await write(tx, "visitors", "", 1, estimate);
+          else await write(tx, "account", actor, 1, estimate);
+        }
+      });
     } catch (e) {
-      try {
-        db?.exec("ROLLBACK");
-      } catch {}
+      release();
       throw e;
     }
-    if (refused) return refuse(refused);
+    if (refused) {
+      release();
+      return refuse(refused);
+    }
 
-    total += 1;
-    inFlight.set(actor, (inFlight.get(actor) || 0) + 1);
     const started = now();
     const signals = [AbortSignal.timeout(limits.timeoutMs)];
     if (clientSignal) signals.push(clientSignal);
@@ -162,13 +173,10 @@ export function createAiGuard({ db, limits = limitsFromEnv(), now = () => Date.n
       signal: AbortSignal.any(signals),
       model,
       /** usage: { promptTokens, completionTokens } from the provider, or null. */
-      finish(usage, outcome = "ok") {
+      async finish(usage, outcome = "ok") {
         if (done) return;
         done = true;
-        total -= 1;
-        const left = (inFlight.get(actor) || 1) - 1;
-        if (left) inFlight.set(actor, left);
-        else inFlight.delete(actor);
+        release();
         // Settle the reservation with the reported usage (never below 0).
         const actual = usage && Number.isFinite(usage.promptTokens) && Number.isFinite(usage.completionTokens)
           ? neuronsOf({ model, ...usage })
@@ -176,9 +184,16 @@ export function createAiGuard({ db, limits = limitsFromEnv(), now = () => Date.n
         const diff = actual - estimate;
         const errors = outcome === "ok" ? 0 : 1;
         if (diff || errors) {
-          write("global", "", 0, diff, errors);
-          if (visitor) write("visitors", "", 0, diff, errors);
-          else write("account", actor, 0, diff, errors);
+          // The reservation stays counted when this write fails: on the safe side.
+          try {
+            await atomically(async (tx) => {
+              await write(tx, "global", "", 0, diff, errors);
+              if (visitor) await write(tx, "visitors", "", 0, diff, errors);
+              else await write(tx, "account", actor, 0, diff, errors);
+            });
+          } catch (e) {
+            log(`[ai] route=${route} settle-failed=${String(e?.code || e?.name || "error").slice(0, 40)}`);
+          }
         }
         log(`[ai] route=${route} outcome=${outcome} who=${visitor ? "visitor" : staff ? "staff" : "student"} tokens=${usage ? `${usage.promptTokens}+${usage.completionTokens}` : "n/a"} neurons=${actual.toFixed(1)} ms=${now() - started}`);
       },
@@ -187,11 +202,14 @@ export function createAiGuard({ db, limits = limitsFromEnv(), now = () => Date.n
   }
 
   /** Today's totals for the admin page (no account ids). */
-  function today() {
+  async function today() {
     const d = day();
-    const row = (scope) => (db ? db.prepare("SELECT COALESCE(SUM(requests),0) AS requests, COALESCE(SUM(neurons),0) AS neurons, COALESCE(SUM(errors),0) AS errors FROM ai_usage WHERE day=? AND scope=?").get(d, scope) : read(scope, ""));
-    const accounts = db ? db.prepare("SELECT COUNT(*) AS n FROM ai_usage WHERE day=? AND scope='account'").get(d).n : null;
-    return { day: d, global: row("global"), visitors: row("visitors"), accounts, inFlight: total, limits };
+    const row = async (scope) => {
+      if (!db) return read(null, scope, "");
+      return db.get("SELECT COALESCE(SUM(requests),0) AS requests, COALESCE(SUM(neurons),0) AS neurons, COALESCE(SUM(errors),0) AS errors FROM ai_usage WHERE day=? AND scope=?", d, scope);
+    };
+    const accounts = db ? (await db.get("SELECT COUNT(*) AS n FROM ai_usage WHERE day=? AND scope='account'", d)).n : null;
+    return { day: d, global: await row("global"), visitors: await row("visitors"), accounts, inFlight: total, limits };
   }
 
   return { admit, today, limits };

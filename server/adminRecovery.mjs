@@ -56,74 +56,78 @@ export function recoveryConfig(env = process.env, now = Date.now()) {
 }
 
 export function createAdminRecovery({ db, config, hashPassword, newId, now = Date.now, log = console.log }) {
-  db.exec(
-    "CREATE TABLE IF NOT EXISTS admin_recovery(secret_hash TEXT PRIMARY KEY,failures INTEGER NOT NULL DEFAULT 0,used_at INTEGER,action TEXT)",
-  );
+  // db: the async store; admin_recovery is created by schema.mjs (version 5).
   const key = config.enabled ? config.secretHash.toString("hex") : null;
-  const row = () => (key ? db.prepare("SELECT failures,used_at FROM admin_recovery WHERE secret_hash=?").get(key) : null);
-  if (config.enabled) {
-    const r = row();
-    if (r?.used_at) log("Admin recovery: this secret was already used; the route stays closed. Remove the ADMIN_RECOVERY_* variables.");
-    else log(`Admin recovery is open until ${new Date(config.until).toISOString()} for one account (${config.mode}).`);
-  } else if (config.problems?.length) log(`Admin recovery is off: ${config.problems.join("; ")}.`);
+  const row = async () => {
+    if (!key) return null;
+    return db.get("SELECT failures,used_at FROM admin_recovery WHERE secret_hash=?", key);
+  };
 
-  function active() {
+  /** Logs once at startup whether the route is open (no secret, no email). */
+  async function announce() {
+    if (config.enabled) {
+      const r = await row();
+      if (r?.used_at) log("Admin recovery: this secret was already used; the route stays closed. Remove the ADMIN_RECOVERY_* variables.");
+      else log(`Admin recovery is open until ${new Date(config.until).toISOString()} for one account (${config.mode}).`);
+    } else if (config.problems?.length) log(`Admin recovery is off: ${config.problems.join("; ")}.`);
+  }
+
+  async function active() {
     if (!config.enabled || now() >= config.until) return false;
-    const r = row();
+    const r = await row();
     return !r?.used_at && (r?.failures || 0) < MAX_FAILURES;
   }
 
   // Returns { status, body } for the route; only generic words, no details.
-  function attempt(input = {}) {
-    if (!active()) return { status: 404 };
+  async function attempt(input = {}) {
+    if (!(await active())) return { status: 404 };
     const given = sha256(typeof input.secret === "string" ? input.secret : "");
     if (!timingSafeEqual(given, config.secretHash)) {
-      db.prepare(
+      await db.run(
         "INSERT INTO admin_recovery(secret_hash,failures) VALUES(?,1) ON CONFLICT(secret_hash) DO UPDATE SET failures=failures+1",
-      ).run(key);
-      if ((row()?.failures || 0) >= MAX_FAILURES) log("Admin recovery closed after repeated wrong secrets.");
+        key,
+      );
+      if (((await row())?.failures || 0) >= MAX_FAILURES) log("Admin recovery closed after repeated wrong secrets.");
       return { status: 403, error: "رمز الاستعادة غير صالح" };
     }
     const password = typeof input.password === "string" ? input.password : "";
     if (password.length < 12 || password.length > 200)
       return { status: 400, error: "كلمة المرور يجب أن تكون من 12 إلى 200 حرف" };
     const hash = hashPassword(password);
-    let action;
-    db.exec("BEGIN IMMEDIATE");
+    // One transaction: the check that the secret is unused, the account
+    // change and marking the secret used commit together or not at all.
+    let outcome;
     try {
-      if (db.prepare("SELECT used_at FROM admin_recovery WHERE secret_hash=?").get(key)?.used_at) {
-        db.exec("ROLLBACK");
-        return { status: 404 };
-      }
-      const u = db.prepare("SELECT id FROM users WHERE email=?").get(config.email);
-      // "create" never touches an existing account; the secret stays unused.
-      if (u && config.mode !== "reset-or-create") {
-        db.exec("ROLLBACK");
-        return { status: 409, error: "يوجد حساب بهذا البريد؛ لم يتغير شيء. اختر بريدًا آخر" };
-      }
-      if (u) {
-        if (db.prepare("UPDATE users SET password=? WHERE id=?").run(hash, u.id).changes !== 1) throw Error("update");
-        db.prepare("DELETE FROM sessions WHERE user_id=?").run(u.id);
-        action = "reset";
-      } else {
-        db.prepare("INSERT INTO users(id,name,email,password,role) VALUES(?,?,?,?,'super_admin')").run(
-          newId(),
-          "مدير المنصة",
-          config.email,
-          hash,
+      outcome = await db.transaction(async (tx) => {
+        if ((await tx.get("SELECT used_at FROM admin_recovery WHERE secret_hash=?", key))?.used_at) return { status: 404 };
+        const u = await tx.get("SELECT id FROM users WHERE email=?", config.email);
+        // "create" never touches an existing account; the secret stays unused.
+        if (u && config.mode !== "reset-or-create")
+          return { status: 409, error: "يوجد حساب بهذا البريد؛ لم يتغير شيء. اختر بريدًا آخر" };
+        let action;
+        if (u) {
+          if ((await tx.run("UPDATE users SET password=? WHERE id=?", hash, u.id)).changes !== 1) throw Error("update");
+          await tx.run("DELETE FROM sessions WHERE user_id=?", u.id);
+          action = "reset";
+        } else {
+          await tx.run("INSERT INTO users(id,name,email,password,role) VALUES(?,?,?,?,'super_admin')", newId(), "مدير المنصة", config.email, hash);
+          action = "created";
+        }
+        await tx.run(
+          "INSERT INTO admin_recovery(secret_hash,used_at,action) VALUES(?,?,?) ON CONFLICT(secret_hash) DO UPDATE SET used_at=excluded.used_at,action=excluded.action",
+          key,
+          now(),
+          action,
         );
-        action = "created";
-      }
-      db.prepare(
-        "INSERT INTO admin_recovery(secret_hash,used_at,action) VALUES(?,?,?) ON CONFLICT(secret_hash) DO UPDATE SET used_at=excluded.used_at,action=excluded.action",
-      ).run(key, now(), action);
-      db.exec("COMMIT");
+        return { status: 200, action };
+      });
     } catch {
-      try { db.exec("ROLLBACK"); } catch {}
       return { status: 500, error: "تعذر إتمام الاستعادة؛ لم يتغير شيء" };
     }
+    if (outcome.status !== 200) return outcome;
+    const { action } = outcome;
     log(`Admin recovery used (${action === "reset" ? "password reset, sessions ended" : "administrator created"}); the route is closed. Remove the ADMIN_RECOVERY_* variables.`);
     return { status: 200, body: { ok: true, action } };
   }
-  return { active, attempt };
+  return { announce, active, attempt };
 }

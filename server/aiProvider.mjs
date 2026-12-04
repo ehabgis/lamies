@@ -41,7 +41,7 @@ export function createAiProvider({
         usage = usageOf(data?.result?.usage);
         const text = typeof data?.result?.response === "string" ? data.result.response : "";
         if (!data?.success && data?.success !== undefined) throw Error("cloudflare failed");
-        ticket.finish(usage);
+        await ticket.finish(usage);
         return clean(text);
       }
       if (openaiKey) {
@@ -61,12 +61,12 @@ export function createAiProvider({
         if (!r.ok) throw Error(`openai ${r.status}`);
         const data = await r.json();
         usage = data.usage ? { promptTokens: data.usage.input_tokens, completionTokens: data.usage.output_tokens } : null;
-        ticket.finish(usage);
+        await ticket.finish(usage);
         return clean(data.output?.flatMap((o) => o.content || []).filter((c) => c.type === "output_text").map((c) => c.text).join("") || "");
       }
       throw Error("no model configured");
     } catch (e) {
-      ticket.finish(usage, e?.name === "TimeoutError" || e?.name === "AbortError" ? "timeout" : "error");
+      await ticket.finish(usage, e?.name === "TimeoutError" || e?.name === "AbortError" ? "timeout" : "error");
       throw e;
     }
   }

@@ -75,26 +75,26 @@ export function createTutorProvider({
         body: JSON.stringify(payload),
       });
     } catch (e) {
-      ticket.finish(null, e?.name === "TimeoutError" || e?.name === "AbortError" ? "timeout" : "error");
+      await ticket.finish(null, e?.name === "TimeoutError" || e?.name === "AbortError" ? "timeout" : "error");
       throw error(502, "تعذّر الاتصال بالمعلم المتصل. جرّب الشرح المكتوب أو أعد المحاولة");
     }
     if (upstream.status === 429) {
-      ticket.finish(null, "error");
+      await ticket.finish(null, "error");
       throw error(429, "المعلم المتصل غير متاح مؤقتًا بسبب حد الاستخدام. استخدم شرح الدرس أو جرّب لاحقًا");
     }
     if (!upstream.ok) {
-      ticket.finish(null, "error");
+      await ticket.finish(null, "error");
       throw error(502, "تعذر الوصول إلى خدمة المساعد");
     }
     let result;
     try {
       result = await upstream.json();
     } catch {
-      ticket.finish(null, "error");
+      await ticket.finish(null, "error");
       throw error(502, "إجابة المساعد لم تجتز التحقق");
     }
     const u = cloudflare ? result?.result?.usage : result?.usage;
-    ticket.finish(
+    await ticket.finish(
       cloudflare
         ? u && Number.isFinite(u.prompt_tokens) && Number.isFinite(u.completion_tokens) ? { promptTokens: u.prompt_tokens, completionTokens: u.completion_tokens } : null
         : u && Number.isFinite(u.input_tokens) && Number.isFinite(u.output_tokens) ? { promptTokens: u.input_tokens, completionTokens: u.output_tokens } : null,

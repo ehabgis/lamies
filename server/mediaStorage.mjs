@@ -10,7 +10,9 @@
 //                 writes to the local disk instead.
 //   supabase    → a private Supabase Storage bucket on the Free plan (V5.1.6);
 //                 needs SUPABASE_URL (https://<project>.supabase.co) and
-//                 SUPABASE_SERVICE_ROLE_KEY; SUPABASE_BUCKET defaults to
+//                 SUPABASE_SECRET_KEY (a secret key sb_secret_…; the legacy
+//                 service_role JWT in SUPABASE_SERVICE_ROLE_KEY also works);
+//                 SUPABASE_BUCKET defaults to
 //                 lamies-media. Uploads stop at 80% of the free 1 GB and
 //                 serving stops at 80% of the free 5 GB monthly egress.
 //   persistent  → the local UPLOAD_DIR, declared lasting.
@@ -102,7 +104,7 @@ export function storageConfig(env = process.env, { provider = "sqlite", uploadSt
   if (mode === "supabase") {
     const sb = {
       url: (env.SUPABASE_URL || "").trim().replace(/\/+$/, ""),
-      key: (env.SUPABASE_SERVICE_ROLE_KEY || "").trim(),
+      key: (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || "").trim(),
       bucket: (env.SUPABASE_BUCKET || "lamies-media").trim(),
     };
     const missing = ["url", "key"].filter((k) => !sb[k]);
@@ -283,11 +285,14 @@ function r2Driver({ endpoint, bucket, accessKeyId, secretAccessKey }, fetchImpl,
 // bucket is private; the browser never gets a Supabase URL or key.
 function supabaseDriver({ url, key, bucket }, fetchImpl, timeoutMs) {
   const path = (k) => `${bucket}/${k.split("/").map(enc).join("/")}`;
+  const legacyJwt = /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(key);
   async function call(method, p, { body, headers = {} } = {}) {
     try {
       return await fetchImpl(`${url}/storage/v1/object/${p}`, {
         method,
-        headers: { authorization: `Bearer ${key}`, apikey: key, ...headers },
+        // A secret key (sb_secret_…) goes on `apikey` only; a legacy
+        // service_role key is a JWT and also goes on Authorization.
+        headers: { apikey: key, ...(legacyJwt ? { authorization: `Bearer ${key}` } : {}), ...headers },
         body,
         signal: AbortSignal.timeout(timeoutMs),
       });

@@ -14,7 +14,8 @@ import { mediaLimits, storageConfig } from "../../server/mediaStorage.mjs";
 const MB = 1024 * 1024, GB = 1024 * MB;
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9N8AAAAASUVORK5CYII=", "base64");
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(4000, 7)]);
-const KEY = "test-service-key-not-real";
+const KEY = "sb_secret_test-key-not-real";
+const LEGACY = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.c2lnbmF0dXJl";
 
 test("Supabase config: needs a project URL and the key, never falls back, R2 stays separate", () => {
   const off = storageConfig({ UPLOAD_STORAGE: "supabase" }, { provider: "turso" });
@@ -24,7 +25,7 @@ test("Supabase config: needs a project URL and the key, never falls back, R2 sta
   assert.equal(storageConfig({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: "https://evil.example.com", SUPABASE_SERVICE_ROLE_KEY: "k" }).driver, "off");
   assert.equal(storageConfig({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: "http://127.0.0.1:9000", SUPABASE_SERVICE_ROLE_KEY: "k" }).driver, "off");
   assert.equal(storageConfig({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: "https://abcdefghijklmnop.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "k", SUPABASE_BUCKET: "Bad Bucket" }).driver, "off");
-  const ok = storageConfig({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: "https://abcdefghijklmnop.supabase.co/", SUPABASE_SERVICE_ROLE_KEY: "k" }, { provider: "turso" });
+  const ok = storageConfig({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: "https://abcdefghijklmnop.supabase.co/", SUPABASE_SECRET_KEY: "k", SUPABASE_SERVICE_ROLE_KEY: "old" }, { provider: "turso" });
   assert.equal(ok.driver, "supabase");
   assert.deepEqual(ok.supabase, { url: "https://abcdefghijklmnop.supabase.co", key: "k", bucket: "lamies-media" });
   // R2 values alone do nothing while the choice is Supabase, and the reverse.
@@ -58,7 +59,9 @@ function mockSupabase() {
   const server = http.createServer(async (req, res) => {
     const chunks = [];
     for await (const c of req) chunks.push(c);
-    if (req.headers.authorization !== `Bearer ${KEY}` || req.headers.apikey !== KEY) {
+    // As documented: a secret key on `apikey` only; a legacy JWT on both.
+    const okKey = (req.headers.apikey === KEY && !req.headers.authorization) || (req.headers.apikey === LEGACY && req.headers.authorization === `Bearer ${LEGACY}`);
+    if (!okKey) {
       seen.badKey++;
       res.writeHead(403, { "content-type": "application/json" });
       return res.end('{"statusCode":"403","error":"Unauthorized"}');
@@ -117,7 +120,7 @@ async function boot(env) {
 test("Supabase: private uploads with the server's key, Range, delete, and the key never reaches the browser", async () => {
   const sb = mockSupabase();
   const url = await sb.start();
-  const s = await boot({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: KEY, SUPABASE_ALLOW_LOCAL: "1" });
+  const s = await boot({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: url, SUPABASE_SECRET_KEY: KEY, SUPABASE_ALLOW_LOCAL: "1" });
   try {
     const up = await s.upload(s.who, MP4, "video/mp4", "trip.mp4");
     assert.equal(up.status, 201, JSON.stringify(up.value));
@@ -157,7 +160,7 @@ test("Supabase: private uploads with the server's key, Range, delete, and the ke
 test("Supabase: uploads stop at 80% of 1 GB, and serving stops at 80% of the monthly egress", async () => {
   const sb = mockSupabase();
   const url = await sb.start();
-  const s = await boot({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: KEY, SUPABASE_ALLOW_LOCAL: "1" });
+  const s = await boot({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: url, SUPABASE_SECRET_KEY: KEY, SUPABASE_ALLOW_LOCAL: "1" });
   try {
     const pic = await s.upload(s.who, PNG, "image/png", "a.png");
     assert.equal(pic.status, 201);
@@ -188,7 +191,7 @@ test("Supabase: uploads stop at 80% of 1 GB, and serving stops at 80% of the mon
 test("Supabase: a wrong key or an unreachable service records nothing", async () => {
   const sb = mockSupabase();
   const url = await sb.start();
-  const s = await boot({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: "wrong-key", SUPABASE_ALLOW_LOCAL: "1" });
+  const s = await boot({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: url, SUPABASE_SECRET_KEY: "wrong-key", SUPABASE_ALLOW_LOCAL: "1" });
   try {
     const r = await s.upload(s.who, PNG, "image/png", "a.png");
     assert.equal(r.status, 502);
@@ -214,5 +217,19 @@ test("Supabase not configured: uploads off with a clear reason, nothing written 
     assert.match(r.value.error, /Supabase/);
   } finally {
     await s.stop();
+  }
+});
+
+test("Supabase: a legacy service_role key (JWT) is also sent on Authorization", async () => {
+  const sb = mockSupabase();
+  const url = await sb.start();
+  const s = await boot({ UPLOAD_STORAGE: "supabase", SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: LEGACY, SUPABASE_ALLOW_LOCAL: "1" });
+  try {
+    const r = await s.upload(s.who, PNG, "image/png", "a.png");
+    assert.equal(r.status, 201, JSON.stringify(r.value));
+    assert.equal(sb.seen.badKey, 0);
+  } finally {
+    await s.stop();
+    await sb.stop();
   }
 });

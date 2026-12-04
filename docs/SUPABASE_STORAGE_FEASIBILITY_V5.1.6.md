@@ -93,7 +93,7 @@
 1. **في Supabase:** ينشئ المالك حسابًا بلا بطاقة، ثم مشروعًا مجانيًا، ثم حاوية خاصة اسمها `lamies-media`.
 2. **في Render:** يضيف المالك المتغيرات التالية بنفسه:
    - `SUPABASE_URL`؛
-   - `SUPABASE_SERVICE_ROLE_KEY`، ويوضع سرًّا في Render فقط ولا يُرسل في المحادثة؛
+   - `SUPABASE_SECRET_KEY`: مفتاح سري جديد `sb_secret_…`، ويوضع سرًّا في Render فقط ولا يُرسل في المحادثة. يُرسله الخادم في ترويسة `apikey` كما توصي Supabase. مفتاح `service_role` القديم يعمل أيضًا في `SUPABASE_SERVICE_ROLE_KEY`، لكن Supabase ستوقفه في أوائل 2027؛
    - `UPLOAD_STORAGE=supabase`.
 3. **قبل الإنتاج:** تجربة على مشروع Supabase تجريبي أولًا.
 4. **بعد التفعيل:** التحقق من `Range` الحقيقي، وتوقف المشروع بعد أسبوع خمول.

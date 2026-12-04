@@ -37,7 +37,7 @@ const KIND_ICON = { image: ImageIcon, video: FilmStrip, audio: MusicNotes, pdf: 
 const STORAGE_NAME = { r2: "Cloudflare R2 (تخزين دائم)", supabase: "Supabase Storage المجاني (تخزين دائم)", local: "قرص الخادم", off: "غير متاح" };
 const OFF_REASON = {
   r2_config: "إعداد R2 على الخادم غير مكتمل؛ أضف المتغيرات المطلوبة في Render ثم أعد النشر.",
-  supabase_config: "إعداد Supabase على الخادم غير مكتمل؛ أضف SUPABASE_URL وSUPABASE_SERVICE_ROLE_KEY في Render ثم أعد النشر.",
+  supabase_config: "إعداد Supabase على الخادم غير مكتمل؛ أضف SUPABASE_URL وSUPABASE_SECRET_KEY في Render ثم أعد النشر.",
   no_lasting_storage: "لا يوجد تخزين دائم بعد؛ الملفات على قرص Render المؤقت كانت ستضيع بعد إعادة التشغيل.",
   ephemeral: "الرفع متوقف بإعداد الخادم (UPLOAD_STORAGE=ephemeral).",
 };

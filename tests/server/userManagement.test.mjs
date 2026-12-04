@@ -218,12 +218,12 @@ test("schema 6 upgrades a version-5 database without touching accounts", async (
   // Back to what V5.1.3 left: no audit log, no new columns, version 5.
   raw.exec("DROP TABLE audit_log");
   for (const c of ["must_change_password", "last_login_at", "password_changed_at"]) raw.exec(`ALTER TABLE users DROP COLUMN ${c}`);
-  raw.exec("DELETE FROM schema_versions WHERE version=6");
+  raw.exec("DELETE FROM schema_versions WHERE version>=6");
   const hash = hashPassword("admin-pass-2026");
   raw.prepare("INSERT INTO users(id,name,email,password,role) VALUES('a','مدير','a@example.test',?,'super_admin')").run(hash);
   const nodes = raw.prepare("SELECT COUNT(*) n FROM nodes").get().n;
   assert.equal(migrateSync(raw), SCHEMA_VERSION);
-  assert.equal(SCHEMA_VERSION, 6);
+  assert.ok(SCHEMA_VERSION >= 6);
   const u = raw.prepare("SELECT * FROM users WHERE id='a'").get();
   assert.equal(u.password, hash);
   assert.equal(u.must_change_password, 0);
@@ -232,6 +232,6 @@ test("schema 6 upgrades a version-5 database without touching accounts", async (
   assert.equal(raw.prepare("SELECT COUNT(*) n FROM audit_log").get().n, 0);
   // Running it again changes nothing.
   migrateSync(raw);
-  assert.equal(raw.prepare("SELECT MAX(version) v FROM schema_versions").get().v, 6);
+  assert.equal(raw.prepare("SELECT MAX(version) v FROM schema_versions").get().v, SCHEMA_VERSION);
   raw.close();
 });

@@ -17,7 +17,7 @@ import {
   timingSafeEqual,
   createHash,
 } from "node:crypto";
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { unpack, roles, kinds } from "./db.mjs";
@@ -30,6 +30,8 @@ import { serveClient } from "./staticFiles.mjs";
 import { createTutorProvider } from "./tutorProvider.mjs";
 import { createAiGuard, limitsFromEnv } from "./aiGuard.mjs";
 import { passwordProblem, audit } from "./accounts.mjs";
+import { createMediaLibrary } from "./mediaLibrary.mjs";
+import { storageConfig, mediaLimits } from "./mediaStorage.mjs";
 export function hashPassword(password) {
   const salt = randomBytes(16).toString("hex");
   return salt + ":" + scryptSync(password, salt, 64).toString("hex");
@@ -141,8 +143,15 @@ export function createApp({
       await migrate(db, { initialize: db.provider === "sqlite" });
     })();
   }
-  const uploadsAllowed = () =>
-    uploadStorage === "persistent" || (uploadStorage !== "ephemeral" && storeSettings.provider === "sqlite");
+  // The media library (mediaLibrary.mjs): where uploads go, and its limits.
+  // Its database handle follows `db`, which Turso sets once ready.
+  const media = createMediaLibrary({
+    db: { get: (...a) => db.get(...a), all: (...a) => db.all(...a), run: (...a) => db.run(...a), transaction: (fn) => db.transaction(fn) },
+    config: storageConfig(env, { provider: storeSettings.provider, uploadStorage }),
+    uploadDir,
+    fetchImpl,
+    limits: mediaLimits(env),
+  });
   // A failed start is reported by startServer(); requests get 503 meanwhile.
   let readyError = null;
   ready.catch((e) => {
@@ -1302,68 +1311,37 @@ export function createApp({
           fail(403, "لا تملك صلاحية التقارير");
         return send({ students: await report(user) });
       }
-      if (path === "/api/admin/media" && method === "POST") {
+      if (path === "/api/admin/media") {
         admin();
-        if (!uploadsAllowed())
-          fail(409, "رفع الملفات متوقف مؤقتًا حتى يتوفر تخزين دائم للوسائط، حتى لا يضيع الملف بعد إعادة تشغيل الخادم. وسائط الدروس المضمّنة تعمل كما هي.", "uploads");
-        const mime = (req.headers["content-type"] || "").split(";")[0];
-        const bytes = await body(req, true);
-        const checks = {
-          "image/png": () =>
-            bytes
-              .subarray(0, 8)
-              .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
-          "image/jpeg": () =>
-            bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255,
-          "image/webp": () =>
-            bytes.toString("ascii", 0, 4) === "RIFF" &&
-            bytes.toString("ascii", 8, 12) === "WEBP",
-          "video/mp4": () => bytes.toString("ascii", 4, 8) === "ftyp",
-          "video/webm": () =>
-            bytes.subarray(0, 4).equals(Buffer.from([26, 69, 223, 163])),
-          "application/pdf": () => bytes.toString("ascii", 0, 5) === "%PDF-",
-        };
-        if (!checks[mime]?.()) fail(400, "نوع الملف أو توقيعه غير مسموح");
-        const id = token().slice(0, 24),
-          ext = {
-            "image/png": "png",
-            "image/jpeg": "jpg",
-            "image/webp": "webp",
-            "video/mp4": "mp4",
-            "video/webm": "webm",
-            "application/pdf": "pdf",
-          }[mime];
-        const filename = `${id}.${ext}`;
-        writeFileSync(join(uploadDir, filename), bytes, {
-          flag: "wx",
-          mode: 0o600,
-        });
-        await db.run("INSERT INTO media(id,filename,mime,size,owner_id) VALUES(?,?,?,?,?)", id, filename, mime, bytes.length, user.id);
-        return send(
-          { media: { id, url: `/api/media/${id}`, mime, size: bytes.length } },
-          201,
-        );
+        if (method === "POST") return send({ media: await media.upload({ req, user }) }, 201);
+        if (method === "GET") return send({ media: await media.list(url.searchParams), storage: await media.status() });
+        fail(405, "العملية غير متاحة");
+      }
+      const am = path.match(/^\/api\/admin\/media\/([a-f0-9]{1,48})$/);
+      if (am) {
+        admin();
+        if (method === "PUT") return send({ media: await media.update({ id: am[1], input: await body(req), user }) });
+        if (method === "DELETE") {
+          await media.remove({ id: am[1], input: await body(req), user });
+          return send({ deleted: true });
+        }
+        fail(405, "العملية غير متاحة");
       }
       const mm = path.match(/^\/api\/media\/([a-z0-9]+)$/);
       if (mm && method === "GET") {
         auth();
-        const media = await db.get("SELECT * FROM media WHERE id=?", mm[1]);
-        if (!media) fail(404, "الوسائط غير موجودة");
+        const row = await db.get("SELECT * FROM media WHERE id=?", mm[1]);
+        if (!row) fail(404, "الوسائط غير موجودة");
+        // Students see a file only through a published lesson of their
+        // enrolment that links to it; drafts and other years stay closed.
         if (!["super_admin", "content_admin"].includes(user.role)) {
           const all = await db.all("SELECT * FROM nodes");
           const byId = new Map(all.map((n) => [n.id, n]));
           const permitted = all.some((n) => n.kind === "lesson" && visibleIn(n, byId) &&
-            enrollmentAllowsIn(user, n, byId) && n.content.includes(`/api/media/${media.id}`));
+            enrollmentAllowsIn(user, n, byId) && n.content.includes(`/api/media/${row.id}`));
           if (!permitted) fail(403, "هذه الوسائط غير متاحة في دروسك");
         }
-        res.writeHead(200, {
-          "Content-Type": media.mime,
-          "Content-Length": media.size,
-          "X-Content-Type-Options": "nosniff",
-          "Content-Security-Policy": "default-src 'none'; sandbox",
-          "Content-Disposition": `${media.mime === "application/pdf" ? "attachment" : "inline"}; filename="${media.filename}"`,
-        });
-        res.end(readFileSync(join(uploadDir, media.filename)));
+        await media.serve({ req, res, id: row.id, row });
         return;
       }
       if (path === "/api/progress" && method === "GET") {
@@ -1665,6 +1643,7 @@ export function createApp({
       }
       fail(404, "المسار غير موجود");
     } catch (e) {
+      if (res.headersSent) return res.destroy();
       send(
         {
           error: e.status ? e.message : "تعذر إتمام الطلب",
@@ -1687,6 +1666,7 @@ export function createApp({
     ready,
     close: async () => {
       await ready.catch(() => {});
+      if (db) await media.close().catch(() => {});
       await db?.close();
     },
   };

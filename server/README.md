@@ -92,9 +92,48 @@ Remove-Variable adminSecret
 
 `GET /api/admin/users` يعيد `{users}`. `POST /api/admin/users` يقبل `{name,email,password,role,teacherId?,enabled?}`، كلمة مرور 12 حرفًا. `PUT /api/admin/users/:id` يقبل `{role,teacherId,enabled}` ويبطل جلسات الحساب المتغير. `GET /api/reports` يعيد `{students}` مع completed وanswers وxp.
 
-## الوسائط
+## الوسائط ومكتبة الوسائط (V5.1.5، المخطط 7)
 
-`POST /api/admin/media`: جسم binary مباشر، Content-Type حقيقي وX-Filename اختياري. يسمح PNG/JPEG/WebP/MP4/WebM/PDF حتى 25 MiB مع فحص magic signature، دون SVG أو HTML. الأسماء عشوائية ولا تستخدم اسم المستخدم كمسار. يعيد `{media:{id,url,mime,size}}`. `GET /api/media/:id` يتطلب جلسة؛ الطالب لا يقرأ إلا وسيطًا مشارًا إليه في درس منشور مطابق لتسجيله. PDF ينزل attachment، مع nosniff وCSP sandbox. فحص التوقيع ليس فحص مضاد فيروسات؛ عند نشر ملفات من جهات غير موثوقة أضف معالجة وسائط وعزلًا وفحصًا متخصصًا. لا توجد خدمة رفع عامة للطلاب.
+الكود في `server/mediaLibrary.mjs` (المسارات والقواعد) و`server/mediaStorage.mjs` (فحص الملفات، القرص المحلي، R2 عبر S3 بتوقيع SigV4). إعداد R2 والتكلفة والحدود في `docs/R2_MEDIA_STORAGE_V5.1.5.md`.
+
+**المسارات:** للمشرف الرئيسي ومدير المحتوى فقط، والكتابة تحتاج `X-CSRF-Token`.
+
+- `POST /api/admin/media`: جسم binary مباشر.
+  - `Content-Type` هو النوع الحقيقي، و`X-Filename` الاسم الأصلي (URL-encoded).
+  - المسموح: JPG وPNG وWebP حتى 10 MB، وMP4 وWebM حتى 50 MB، وMP3 وOGG حتى 15 MB، وPDF حتى 20 MB.
+  - يُفحص التوقيع والامتداد والحجم، ويُرفض PDF ذو المحتوى النشط.
+  - يرد 201 مع `{media}`.
+  - أخطاؤه: 409 `uploads` (لا تخزين دائم)، و413 `size`، و415 `file`، و502 `storage` (R2 غير متاح، ولا يُسجَّل شيء)، و507 `quota` (بلغ الحد الاحترازي).
+- `GET /api/admin/media?q=&kind=&lessonId=&unitId=&used=used|unused`:
+  - يعيد `{media, storage}`.
+  - كل ملف معه `usedIn`، وهي العقد التي تحوي `/api/media/<id>`.
+  - `storage` يحوي: المساحة المستخدمة، ومستوى التحذير، والحدود، وعمليات الشهر.
+- `PUT /api/admin/media/:id`: يعدّل `title` و`description` و`alt` و`source` و`license` و`unitId` و`lessonId`. معرّف الوحدة أو الدرس يجب أن يكون موجودًا.
+- `DELETE /api/admin/media/:id` `{confirm:true}`:
+  - يُرفض (409 `in_use`) إذا استعمله أي محتوى، وتذكر الرسالة أسماء الدروس.
+  - يحذف من التخزين أولًا، ثم السجل.
+- `GET /api/media/:id`:
+  - يتطلب جلسة.
+  - الطالب لا يقرأ إلا ملفًا مرتبطًا بدرس منشور في تسجيله؛ المسودة تبقى مغلقة.
+  - يدعم `Range` (206)، و`ETag` مع `If-None-Match` (304)، و`Cache-Control: private, max-age=3600`.
+  - رؤوس الأمان: `nosniff` و`CSP sandbox`، وPDF يُنزَّل `attachment`.
+
+**أين تُخزَّن الملفات (`UPLOAD_STORAGE`):**
+- `r2`: حاوية R2 خاصة؛ يلزم `R2_ACCOUNT_ID` و`R2_BUCKET_NAME` و`R2_ACCESS_KEY_ID` و`R2_SECRET_ACCESS_KEY`.
+- `persistent`: `UPLOAD_DIR`.
+- `ephemeral`: الرفع متوقف.
+- غير مضبوط: محلي مع SQLite، ومتوقف مع Turso.
+
+نقص قيمة من قيم R2 يوقف الرفع، ولا يكتب أبدًا على القرص بدلًا منه. الملفات القديمة `storage='local'` تُقرأ من `UPLOAD_DIR`.
+
+**السجل والعدادات:**
+- `audit_log`: `media_upload` و`media_update` و`media_delete`، مع النوع والحجم ومكان التخزين فقط.
+- `storage_usage(month,metric,value)`: عمليات R2 الشهرية `class_a` و`class_b` و`bytes_in` و`bytes_out`.
+
+**حدود معروفة:**
+- الفحص بالتوقيع ليس مضاد فيروسات.
+- الصور الكبيرة تُصغَّر في المتصفح قبل الرفع (2560 بكسل)، ولا معالجة وسائط على الخادم.
+- لا توجد خدمة رفع للطلاب.
 
 ## المساعد الحقيقي
 

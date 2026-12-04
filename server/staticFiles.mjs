@@ -1,5 +1,6 @@
 import { createReadStream, realpathSync, statSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
+import { legacyReplacement } from "./legacyMedia.mjs";
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -31,6 +32,13 @@ export function serveClient(req, res, pathname, clientDir) {
     let info;
     try { info = statSync(file); } catch {}
     if (!info?.isFile()) {
+      // An old lesson page's missing photo or video with a stand-in.
+      const stand = legacyReplacement(path);
+      if (stand) {
+        res.writeHead(302, { Location: encodeURI(stand), "Cache-Control": "no-cache" });
+        res.end();
+        return true;
+      }
       // BrowserRouter deep links use index.html; missing assets must stay 404.
       if (extname(path) || path.startsWith("/assets/") ||
           !(req.headers.accept || "").includes("text/html")) return false;

@@ -27,10 +27,7 @@ const TITLES = {
 };
 
 export function createLearningSupport({ db, ai }) {
-  if (db)
-    db.exec(
-      "CREATE TABLE IF NOT EXISTS question_support(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,lesson_id TEXT NOT NULL,question_id TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,wrong INTEGER NOT NULL DEFAULT 0,levels TEXT NOT NULL DEFAULT '[]',auto_opens INTEGER NOT NULL DEFAULT 0,asked_opens INTEGER NOT NULL DEFAULT 0,outcome TEXT,apply_correct INTEGER,updated_at INTEGER NOT NULL,PRIMARY KEY(user_id,lesson_id,question_id));INSERT OR IGNORE INTO schema_versions(version) VALUES(4)",
-    );
+  // db: the async store; question_support is created by schema.mjs (version 4).
   // One record per learner and question for this server run. Signed-in
   // students are also written to question_support; visitors stay in memory.
   const states = new Map();
@@ -45,11 +42,11 @@ export function createLearningSupport({ db, ai }) {
     s.at = Date.now();
     return s;
   };
-  const save = (user, lessonId, qid, s) => {
+  const save = async (user, lessonId, qid, s) => {
     if (!db || !user || user.role !== "student") return;
-    db.prepare(
+    await db.run(
       "INSERT INTO question_support(user_id,lesson_id,question_id,attempts,wrong,levels,auto_opens,asked_opens,outcome,apply_correct,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,lesson_id,question_id) DO UPDATE SET attempts=excluded.attempts,wrong=excluded.wrong,levels=excluded.levels,auto_opens=excluded.auto_opens,asked_opens=excluded.asked_opens,outcome=excluded.outcome,apply_correct=excluded.apply_correct,updated_at=excluded.updated_at",
-    ).run(user.id, lessonId, qid, s.attempts, s.wrong, JSON.stringify(s.log), s.autoOpens, s.askedOpens, s.outcome, s.applyCorrect, Date.now());
+      user.id, lessonId, qid, s.attempts, s.wrong, JSON.stringify(s.log), s.autoOpens, s.askedOpens, s.outcome, s.applyCorrect, Date.now());
   };
   const twoWay = (q) => q.type === "boolean" || (q.type === "choice" && (q.options || []).length <= 2);
   const blankHelp = (q) => (q.type === "blank" ? BLANK_SUPPORT[q.id] : null);
@@ -72,7 +69,7 @@ export function createLearningSupport({ db, ai }) {
   }
 
   /** Grade an answer and say whether it counted and which help is due. */
-  function check({ actor, user, lessonId, q, answer }) {
+  async function check({ actor, user, lessonId, q, answer }) {
     const s = stateFor(actor, lessonId, q.id);
     if (isEmptyAnswer(q, answer)) return { empty: true, correct: false, counted: false, wrong: s.wrong, support: support(q, s) };
     const correct = isCorrect(q, answer);
@@ -98,7 +95,7 @@ export function createLearningSupport({ db, ai }) {
       s.autoOpens += 1;
       s.log.push({ level: due, by: "auto", attempt: s.wrong });
     }
-    save(user, lessonId, q.id, s);
+    await save(user, lessonId, q.id, s);
     return { correct, counted, wrong: s.wrong, due, support: support(q, s), credit: correct && !s.seen.has("solution") };
   }
   const support = (q, s) => ({ wrong: s.wrong, seen: [...s.seen], outcome: s.outcome, solutionShown: s.seen.has("solution") });
@@ -118,7 +115,7 @@ export function createLearningSupport({ db, ai }) {
       s.log.push({ level, by: "asked", attempt: s.wrong });
     }
     if (level !== "more") s.seen.add(level);
-    save(user, lessonId, q.id, s);
+    await save(user, lessonId, q.id, s);
 
     const out = { level, title: TITLES[level], concept: prepared?.concept || conceptFor(content, q)?.term || null, source: "prepared" };
     if (level === "solution") {
@@ -155,7 +152,7 @@ export function createLearningSupport({ db, ai }) {
   }
 
   /** The application question after the answer was shown (blanks). */
-  function checkApply({ actor, user, lessonId, q, answer }) {
+  async function checkApply({ actor, user, lessonId, q, answer }) {
     const s = stateFor(actor, lessonId, q.id);
     const prepared = blankHelp(q);
     if (!prepared || !s.seen.has("solution")) return { error: 403, message: "سؤال التطبيق يظهر بعد عرض الإجابة." };
@@ -163,7 +160,7 @@ export function createLearningSupport({ db, ai }) {
     const correct = blankMatches(prepared.apply.answer, answer);
     s.applyCorrect = correct ? 1 : s.applyCorrect ?? 0;
     if (!s.outcome) s.outcome = "after-solution";
-    save(user, lessonId, q.id, s);
+    await save(user, lessonId, q.id, s);
     return { correct, explanation: correct ? prepared.apply.explanation : "", hint: correct ? "" : prepared.apply.hint };
   }
 
@@ -198,7 +195,7 @@ export function createLearningSupport({ db, ai }) {
       },
       { role: "user", content: JSON.stringify({ context, studentQuestion: typeof message === "string" ? message.slice(0, 500) : null }) },
     ];
-    const gate = admit ? admit(messages, 320) : { ok: false };
+    const gate = admit ? await admit(messages, 320) : { ok: false };
     if (!gate.ok) return { limited: gate.message || "" };
     const text = await ai.chat(messages, { maxTokens: 320, ticket: gate.ticket });
     if (!text) throw Error("empty");

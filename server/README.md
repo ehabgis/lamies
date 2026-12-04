@@ -7,7 +7,7 @@ node server/index.mjs
 node --test tests/server/*.test.mjs
 ```
 
-العنوان الافتراضي `http://127.0.0.1:3100`. متغيرات الخادم: `HOST`, `PORT`, `LAMIS_DB`, `UPLOAD_DIR`, `APP_ORIGIN`, `COOKIE_SECURE=true` عند HTTPS. لا تنشر الخادم مباشرة دون HTTPS وضبط APP_ORIGIN الصحيح. SQLite وملفات الرفع في `server/data` بيانات تشغيل خاصة؛ لا تضفها إلى Git أو أرشيف التوزيع. النسخ الاحتياطي يحتاج قاعدة البيانات وملفات الرفع معًا؛ أوقف الخادم قبل نسخها.
+العنوان الافتراضي `http://127.0.0.1:3100`. متغيرات الخادم: `HOST`, `PORT`, `DB_PROVIDER` (`sqlite` افتراضيًا أو `turso`)، `LAMIS_DB`، `TURSO_DATABASE_URL`، `TURSO_AUTH_TOKEN`، `UPLOAD_DIR`, `APP_ORIGIN`, `COOKIE_SECURE=true` عند HTTPS. لا تنشر الخادم مباشرة دون HTTPS وضبط APP_ORIGIN الصحيح. طبقة قاعدة البيانات وTurso وخطة النسخ والرجوع في `docs/PERSISTENT_STORAGE_V5.1.3.md`؛ مع Turso شغّل `npm run db:init` مرة واحدة قبل تشغيل الخادم، ولا يعود الخادم إلى SQLite تلقائيًا إن تعذر الاتصال. SQLite وملفات الرفع في `server/data` بيانات تشغيل خاصة؛ لا تضفها إلى Git أو أرشيف التوزيع. النسخ الاحتياطي يحتاج قاعدة البيانات وملفات الرفع معًا؛ أوقف الخادم قبل نسخها.
 
 إنشاء أول مشرف: حدد `ADMIN_EMAIL` و`ADMIN_NAME` اختياريًا، ثم مرر كلمة مرور خاصة (12 حرفًا على الأقل) عبر stdin أو متغير `ADMIN_PASSWORD` إلى `node server/bootstrap.mjs`. لا توجد كلمة مرور افتراضية، ولا يستبدل هذا الأمر حسابًا موجودًا. مثال Bash يتجنب سجل الأوامر:
 

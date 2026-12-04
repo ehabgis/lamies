@@ -46,18 +46,13 @@ const ACTIVITY_TITLE = {
   map: "اكتشف الموقع",
 };
 
-export function migrate(db) {
-  db.exec(`CREATE TABLE IF NOT EXISTS activity_events(id INTEGER PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,lesson_id TEXT NOT NULL,kind TEXT NOT NULL,item_id TEXT NOT NULL,correct INTEGER NOT NULL,created_at INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS activity_events_user ON activity_events(user_id,created_at);
-CREATE TABLE IF NOT EXISTS parent_links(parent_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,student_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,created_at INTEGER NOT NULL,PRIMARY KEY(parent_id,student_id));
-CREATE TABLE IF NOT EXISTS link_codes(code TEXT PRIMARY KEY,student_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires INTEGER NOT NULL);
-INSERT OR IGNORE INTO schema_versions(version) VALUES(3);`);
-}
+// The tables (activity_events, parent_links, link_codes) are created by
+// schema.mjs (version 3); every function here takes the async store.
 
 // kind: question · activity · journey · build-map · trace
-export function logEvent(db, user, lessonId, kind, itemId, correct) {
+export async function logEvent(db, user, lessonId, kind, itemId, correct) {
   if (user?.role !== "student" || !REQUIREMENTS[lessonId]) return;
-  db.prepare("INSERT INTO activity_events(user_id,lesson_id,kind,item_id,correct,created_at) VALUES(?,?,?,?,?,?)").run(
+  await db.run("INSERT INTO activity_events(user_id,lesson_id,kind,item_id,correct,created_at) VALUES(?,?,?,?,?,?)",
     user.id,
     lessonId,
     kind,
@@ -180,10 +175,8 @@ function recent(events) {
 
 // period: week · month · all. Lesson completion always counts everything;
 // the question totals and recent list follow the chosen period.
-export function childReport(db, student, period = "all") {
-  const events = db
-    .prepare("SELECT lesson_id,kind,item_id,correct,created_at FROM activity_events WHERE user_id=? ORDER BY created_at, id")
-    .all(student.id);
+export async function childReport(db, student, period = "all") {
+  const events = await db.all("SELECT lesson_id,kind,item_id,correct,created_at FROM activity_events WHERE user_id=? ORDER BY created_at, id", student.id);
   const since = PERIOD[period] ? Date.now() - PERIOD[period] * 86400000 : 0;
   const lessons = ORDER.map((id) => lessonReport(id, events));
   const tries = lessons.flatMap((l) => l.firstTries).filter((t) => t.at >= since);
@@ -233,31 +226,35 @@ export function childReport(db, student, period = "all") {
 
 // Six letters and digits that are not easily confused (no O/0, I/1).
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-export function newLinkCode(db, studentId, randomBytes) {
-  db.prepare("DELETE FROM link_codes WHERE student_id=? OR expires<?").run(studentId, Date.now());
-  let code;
-  do {
-    code = Array.from(randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join("");
-  } while (db.prepare("SELECT 1 FROM link_codes WHERE code=?").get(code));
-  const expires = Date.now() + 7 * 86400000;
-  db.prepare("INSERT INTO link_codes(code,student_id,expires) VALUES(?,?,?)").run(code, studentId, expires);
-  return { code, expires };
+// A new code replaces the student's old one. One transaction, so two codes
+// cannot be made at once for the same student.
+export async function newLinkCode(db, studentId, randomBytes) {
+  return db.transaction(async (tx) => {
+    await tx.run("DELETE FROM link_codes WHERE student_id=? OR expires<?", studentId, Date.now());
+    let code;
+    do {
+      code = Array.from(randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join("");
+    } while (await tx.get("SELECT 1 AS used FROM link_codes WHERE code=?", code));
+    const expires = Date.now() + 7 * 86400000;
+    await tx.run("INSERT INTO link_codes(code,student_id,expires) VALUES(?,?,?)", code, studentId, expires);
+    return { code, expires };
+  });
 }
-export function useLinkCode(db, parentId, code) {
-  const row = db
-    .prepare("SELECT * FROM link_codes WHERE code=? AND expires>?")
-    .get(String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, ""), Date.now());
-  if (!row) return null;
-  db.prepare("DELETE FROM link_codes WHERE code=?").run(row.code);
-  db.prepare("INSERT OR IGNORE INTO parent_links(parent_id,student_id,created_at) VALUES(?,?,?)").run(parentId, row.student_id, Date.now());
-  return row.student_id;
+// A code links one parent once: reading, removing it and linking happen in
+// one transaction, so two parents cannot use the same code together.
+export async function useLinkCode(db, parentId, code) {
+  return db.transaction(async (tx) => {
+    const row = await tx.get("SELECT * FROM link_codes WHERE code=? AND expires>?", cleanCode(code), Date.now());
+    if (!row) return null;
+    if ((await tx.run("DELETE FROM link_codes WHERE code=?", row.code)).changes !== 1) return null;
+    await tx.run("INSERT OR IGNORE INTO parent_links(parent_id,student_id,created_at) VALUES(?,?,?)", parentId, row.student_id, Date.now());
+    return row.student_id;
+  });
 }
 
 const cleanCode = (code) => String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-export function previewLinkCode(db, code) {
-  const row = db
-    .prepare("SELECT u.name, u.enrollment FROM link_codes c JOIN users u ON u.id=c.student_id WHERE c.code=? AND c.expires>? AND u.disabled=0")
-    .get(cleanCode(code), Date.now());
+export async function previewLinkCode(db, code) {
+  const row = await db.get("SELECT u.name, u.enrollment FROM link_codes c JOIN users u ON u.id=c.student_id WHERE c.code=? AND c.expires>? AND u.disabled=0", cleanCode(code), Date.now());
   if (!row) return null;
   let enrollment = {};
   try {

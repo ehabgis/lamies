@@ -83,7 +83,7 @@ export function createLessonChat({ ai }) {
           },
         ];
     // Over a limit: the lesson text stays, with a short Arabic note.
-    const gate = admit ? admit(messages, 380) : { ok: false };
+    const gate = admit ? await admit(messages, 380) : { ok: false };
     if (!gate.ok) return Object.assign(out, { limited: true, note: gate.message || "" });
     try {
       const text = await ai.chat(messages, { maxTokens: 380, ticket: gate.ticket });

@@ -19,7 +19,9 @@ export function createMediaLibrary({ db, config, uploadDir, fetchImpl = fetch, l
   // Old uploads stay on the local disk; they remain readable whatever the
   // upload target is.
   const stores = { local: createStorage({ driver: "local" }, { uploadDir }) };
-  if (config.driver === "r2") stores.r2 = writer;
+  // Remote stores (R2 or Supabase) count their monthly operations and bytes.
+  const remote = (where) => where === "r2" || where === "supabase";
+  if (remote(config.driver)) stores[config.driver] = writer;
 
   // Operation counts per month: kept in memory and added to the database
   // every minute (and on close), so a read does not cost a database write.
@@ -79,7 +81,8 @@ export function createMediaLibrary({ db, config, uploadDir, fetchImpl = fetch, l
       files: Number(totals.files),
       bytes,
       level,
-      limits: { maxBytes: limits.maxBytes, warnBytes: limits.warnBytes, warn2Bytes: limits.warn2Bytes, stopBytes: limits.stopBytes, classAStop: limits.classAStop, classBWarn: limits.classBWarn, classBStop: limits.classBStop },
+      limits: { maxBytes: limits.maxBytes, warnBytes: limits.warnBytes, warn2Bytes: limits.warn2Bytes, stopBytes: limits.stopBytes, classAStop: limits.classAStop, classBWarn: limits.classBWarn, classBStop: limits.classBStop, ...(limits.egressStop ? { egressWarn: limits.egressWarn, egressStop: limits.egressStop } : {}) },
+      ...(limits.egressStop ? { egressLevel: (ops.bytes_out || 0) >= limits.egressStop ? "stopped" : (ops.bytes_out || 0) >= limits.egressWarn ? "warn" : "ok" } : {}),
       month: { name: month(), classA: ops.class_a || 0, classB: ops.class_b || 0, bytesIn: ops.bytes_in || 0, bytesOut: ops.bytes_out || 0 },
     };
   }
@@ -149,6 +152,8 @@ export function createMediaLibrary({ db, config, uploadDir, fetchImpl = fetch, l
     if (!writer)
       throw Object.assign(new Error(config.reason === "r2_config"
         ? "التخزين الدائم (R2) غير مكتمل الإعداد على الخادم، فالرفع متوقف. لم يُحفظ شيء."
+        : config.reason === "supabase_config"
+        ? "التخزين الدائم (Supabase) غير مكتمل الإعداد على الخادم، فالرفع متوقف. لم يُحفظ شيء."
         : "رفع الملفات متوقف مؤقتًا حتى يتوفر تخزين دائم للوسائط، حتى لا يضيع الملف بعد إعادة تشغيل الخادم. وسائط الدروس المضمّنة تعمل كما هي."), { status: 409, reason: "uploads" });
     const mime = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
     const type = MEDIA_TYPES[mime];
@@ -166,14 +171,14 @@ export function createMediaLibrary({ db, config, uploadDir, fetchImpl = fetch, l
       throw Object.assign(new Error("بلغت مساحة الوسائط الحد الاحترازي، فتوقف الرفع الجديد."), { status: 507, reason: "quota" });
     const id = randomBytes(12).toString("hex");
     const d = new Date();
-    const key = config.driver === "r2" ? `media/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${id}.${ext}` : `${id}.${ext}`;
+    const key = remote(config.driver) ? `media/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${id}.${ext}` : `${id}.${ext}`;
     try {
       await writer.put(key, bytes, mime);
     } catch (e) {
       log(`[media] upload not stored: ${e.message}`);
       throw Object.assign(new Error("تعذّر حفظ الملف في التخزين الآن. لم يُسجَّل شيء؛ حاول مرة أخرى بعد قليل."), { status: 502, reason: "storage" });
     }
-    if (config.driver === "r2") {
+    if (remote(config.driver)) {
       count("class_a");
       count("bytes_in", bytes.length);
     }
@@ -229,7 +234,7 @@ export function createMediaLibrary({ db, config, uploadDir, fetchImpl = fetch, l
       log(`[media] delete not done: ${e.message}`);
       throw Object.assign(new Error("تعذّر حذف الملف من التخزين الآن. لم يُحذف شيء؛ حاول لاحقًا."), { status: 502, reason: "storage" });
     }
-    if ((row.storage || "local") === "r2") count("class_a");
+    if (remote(row.storage || "local")) count("class_a");
     forget(id);
     await db.transaction(async (tx) => {
       await tx.run("DELETE FROM media WHERE id=?", id);
@@ -286,10 +291,12 @@ export function createMediaLibrary({ db, config, uploadDir, fetchImpl = fetch, l
       res.writeHead(range ? 206 : 200, { ...headers, "Content-Length": end - start + 1, ...(range ? { "Content-Range": `bytes ${start}-${end}/${hit.length}` } : {}) });
       return res.end(hit.subarray(start, end + 1));
     }
-    if (where === "r2") {
+    if (remote(where)) {
       const u = await usage();
       if ((u.class_b || 0) >= limits.classBStop)
         throw Object.assign(new Error("توقف عرض الوسائط مؤقتًا لأن القراءات هذا الشهر بلغت الحد الاحترازي للخطة المجانية."), { status: 503, reason: "quota" });
+      if (where === "supabase" && limits.egressStop && (u.bytes_out || 0) >= limits.egressStop)
+        throw Object.assign(new Error("توقف عرض الوسائط المرفوعة مؤقتًا حتى الشهر القادم، لأن نقل البيانات هذا الشهر بلغ 80% من حد الخطة المجانية. وسائط الدروس المضمّنة تعمل كما هي."), { status: 503, reason: "quota" });
     }
     let file;
     try {
@@ -298,15 +305,15 @@ export function createMediaLibrary({ db, config, uploadDir, fetchImpl = fetch, l
       log(`[media] read failed: ${e.message}`);
       throw Object.assign(new Error("تعذّر الوصول إلى الملف الآن. حاول بعد قليل."), { status: 502, reason: "storage" });
     }
-    if (where === "r2") count("class_b");
+    if (remote(where)) count("class_b");
     if (!file) throw Object.assign(new Error("الملف غير موجود في التخزين"), { status: 404 });
     if (file.unsatisfiable) {
       res.writeHead(416, { ...headers, "Content-Range": `bytes */${file.size || size}` });
       return res.end();
     }
     const length = file.end - file.start + 1;
-    if (where === "r2") count("bytes_out", length);
-    if (where === "r2" && !file.partial && file.size <= CACHE_ITEM) {
+    if (remote(where)) count("bytes_out", file.fetched || length);
+    if (remote(where) && !file.partial && file.size <= CACHE_ITEM) {
       const chunks = [];
       for await (const c of file.stream) chunks.push(c);
       const buf = Buffer.concat(chunks);

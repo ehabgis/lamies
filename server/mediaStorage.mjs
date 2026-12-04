@@ -8,6 +8,11 @@
 //                 R2_SECRET_ACCESS_KEY (R2_ENDPOINT optional, e.g. the EU
 //                 jurisdiction). A missing value turns uploads off; it never
 //                 writes to the local disk instead.
+//   supabase    → a private Supabase Storage bucket on the Free plan (V5.1.6);
+//                 needs SUPABASE_URL (https://<project>.supabase.co) and
+//                 SUPABASE_SERVICE_ROLE_KEY; SUPABASE_BUCKET defaults to
+//                 lamies-media. Uploads stop at 80% of the free 1 GB and
+//                 serving stops at 80% of the free 5 GB monthly egress.
 //   persistent  → the local UPLOAD_DIR, declared lasting.
 //   ephemeral   → uploads off.
 //   (unset)     → local with a local SQLite database, off with Turso.
@@ -35,8 +40,29 @@ export const MEDIA_TYPES = {
   "application/pdf": { kind: "pdf", ext: ["pdf"] },
 };
 
+// Supabase Free plan (checked 2026-12-04): 1 GB storage, 5 GB uncached
+// egress a month, 50 MB per file. The app stops at 80% and can only be set
+// lower, never higher.
+// Counted in decimal units (1 GB = 10^9 bytes), the smaller reading.
+const SUPABASE_FREE = { storage: 1e9, egress: 5e9, file: 50e6 };
+const below = (v, cap) => Math.min(num(v, cap), cap);
+
 /** Size and storage limits; MEDIA_* environment variables override them. */
-export function mediaLimits(env = process.env) {
+export function mediaLimits(env = process.env, driver) {
+  if (driver === "supabase") {
+    const base = mediaLimits(env);
+    const stopBytes = below(env.SUPABASE_STOP_MB && Number(env.SUPABASE_STOP_MB) * 1e6, SUPABASE_FREE.storage * 0.8);
+    const egressStop = below(env.SUPABASE_EGRESS_STOP_MB && Number(env.SUPABASE_EGRESS_STOP_MB) * 1e6, SUPABASE_FREE.egress * 0.8);
+    return {
+      ...base,
+      maxBytes: Object.fromEntries(Object.entries(base.maxBytes).map(([k, v]) => [k, Math.min(v, SUPABASE_FREE.file)])),
+      warnBytes: stopBytes * 0.75,
+      warn2Bytes: stopBytes * 0.875,
+      stopBytes,
+      egressWarn: egressStop * 0.75,
+      egressStop,
+    };
+  }
   return {
     maxBytes: {
       image: num(env.MEDIA_MAX_IMAGE_MB, 10) * MB,
@@ -72,6 +98,19 @@ export function storageConfig(env = process.env, { provider = "sqlite", uploadSt
     if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(r2.bucket)) return { driver: "off", reason: "r2_config", missing: ["bucket"] };
     if (!r2.endpoint) r2.endpoint = `https://${r2.accountId}.r2.cloudflarestorage.com`;
     return { driver: "r2", r2 };
+  }
+  if (mode === "supabase") {
+    const sb = {
+      url: (env.SUPABASE_URL || "").trim().replace(/\/+$/, ""),
+      key: (env.SUPABASE_SERVICE_ROLE_KEY || "").trim(),
+      bucket: (env.SUPABASE_BUCKET || "lamies-media").trim(),
+    };
+    const missing = ["url", "key"].filter((k) => !sb[k]);
+    if (!/^https:\/\/[a-z0-9]{10,40}\.supabase\.co$/.test(sb.url) && !(env.SUPABASE_ALLOW_LOCAL === "1" && /^http:\/\/127\.0\.0\.1:\d+$/.test(sb.url)))
+      if (!missing.includes("url")) missing.push("url");
+    if (!/^[a-z0-9][a-z0-9_-]{1,62}$/.test(sb.bucket)) missing.push("bucket");
+    if (missing.length) return { driver: "off", reason: "supabase_config", missing };
+    return { driver: "supabase", supabase: sb };
   }
   if (mode === "persistent") return { driver: "local" };
   if (mode === "ephemeral") return { driver: "off", reason: "ephemeral" };
@@ -240,9 +279,63 @@ function r2Driver({ endpoint, bucket, accessKeyId, secretAccessKey }, fetchImpl,
   };
 }
 
+// Supabase Storage REST API with the service key, from the server only. The
+// bucket is private; the browser never gets a Supabase URL or key.
+function supabaseDriver({ url, key, bucket }, fetchImpl, timeoutMs) {
+  const path = (k) => `${bucket}/${k.split("/").map(enc).join("/")}`;
+  async function call(method, p, { body, headers = {} } = {}) {
+    try {
+      return await fetchImpl(`${url}/storage/v1/object/${p}`, {
+        method,
+        headers: { authorization: `Bearer ${key}`, apikey: key, ...headers },
+        body,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (e) {
+      throw new StorageError("storage unreachable", e);
+    }
+  }
+  // Supabase answers a missing object with 404, or 400 {"error":"not_found"}.
+  const missing = async (res) => res.status === 404 || (res.status === 400 && /not.?found/i.test(await res.text().catch(() => "")));
+  return {
+    name: "supabase",
+    async put(k, bytes, mime) {
+      const res = await call("POST", path(k), { body: bytes, headers: { "content-type": mime, "x-upsert": "false", "cache-control": "max-age=3600" } });
+      if (!res.ok) throw new StorageError(`storage refused the file (${res.status})`);
+    },
+    async get(k, range) {
+      const headers = {};
+      if (range) headers.range = range.suffix !== undefined ? `bytes=-${range.suffix}` : `bytes=${range.start}-${range.end ?? ""}`;
+      const res = await call("GET", `authenticated/${path(k)}`, { headers });
+      if (await missing(res)) return null;
+      if (res.status === 416) {
+        const size = Number((res.headers.get("content-range") || "").split("/")[1]);
+        return { size: Number.isFinite(size) ? size : 0, unsatisfiable: true };
+      }
+      if (!res.ok) throw new StorageError(`storage read failed (${res.status})`);
+      const cr = /bytes (\d+)-(\d+)\/(\d+)/.exec(res.headers.get("content-range") || "");
+      if (res.status === 206 && cr) return { stream: Readable.fromWeb(res.body), size: +cr[3], start: +cr[1], end: +cr[2], partial: true };
+      // Range support is not documented: when the whole file comes back,
+      // the requested part is cut here.
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (range) {
+        const [start, end] = clampRange(range, buf.length);
+        if (start === null) return { size: buf.length, unsatisfiable: true };
+        return { stream: Readable.from([buf.subarray(start, end + 1)]), size: buf.length, start, end, partial: true, fetched: buf.length };
+      }
+      return { stream: Readable.from([buf]), size: buf.length, start: 0, end: buf.length - 1, partial: false };
+    },
+    async delete(k) {
+      const res = await call("DELETE", path(k));
+      if (!res.ok && !(await missing(res))) throw new StorageError(`storage delete failed (${res.status})`);
+    },
+  };
+}
+
 /** The storage for a config ({driver}): put/get/delete, or null when off. */
 export function createStorage(config, { uploadDir, fetchImpl = fetch, timeoutMs = 30000 } = {}) {
   if (config.driver === "r2") return r2Driver(config.r2, fetchImpl, timeoutMs);
+  if (config.driver === "supabase") return supabaseDriver(config.supabase, fetchImpl, timeoutMs);
   if (config.driver === "local") return localDriver(uploadDir);
   return null;
 }

@@ -145,12 +145,13 @@ export function createApp({
   }
   // The media library (mediaLibrary.mjs): where uploads go, and its limits.
   // Its database handle follows `db`, which Turso sets once ready.
+  const mediaConfig = storageConfig(env, { provider: storeSettings.provider, uploadStorage });
   const media = createMediaLibrary({
     db: { get: (...a) => db.get(...a), all: (...a) => db.all(...a), run: (...a) => db.run(...a), transaction: (fn) => db.transaction(fn) },
-    config: storageConfig(env, { provider: storeSettings.provider, uploadStorage }),
+    config: mediaConfig,
     uploadDir,
     fetchImpl,
-    limits: mediaLimits(env),
+    limits: mediaLimits(env, mediaConfig.driver),
   });
   // A failed start is reported by startServer(); requests get 503 meanwhile.
   let readyError = null;

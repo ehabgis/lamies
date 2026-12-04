@@ -62,7 +62,7 @@ gpg --decrypt lamies-production-YYYYMMDD.sql.gpg | node scripts/db-restore-check
 النتيجة السليمة:
 - `"integrity": "ok"`
 - `"foreignKeyProblems": 0`
-- `"schema": { "initialized": true, "version": 5 }`
+- `"schema": { "initialized": true, "version": 6 }` (أو 5 لنسخة أُخذت قبل V5.1.4)
 - أعداد الجداول، مثل `users` و`nodes` و`rewards`، قريبة مما تتوقعه.
 
 بعد التحقق احذف `restore-check.sqlite`، فهو غير مشفر.
@@ -82,7 +82,7 @@ gpg --decrypt lamies-production-YYYYMMDD.sql.gpg | node scripts/db-restore-check
    export TURSO_DATABASE_URL='<رابط القاعدة الجديدة>'
    npm run db:init -- --check
    ```
-   يجب أن يظهر `Schema: version 5`.
+   يجب أن يظهر `Schema: version 6`.
 4. أنشئ رمز قراءة وكتابة للقاعدة الجديدة. ضع في Render:
    - `TURSO_DATABASE_URL` الجديد؛
    - `TURSO_AUTH_TOKEN` الجديد.

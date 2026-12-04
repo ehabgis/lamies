@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { X } from "phosphor-react";
-export default function Modal({ title, onClose, children }) {
+export default function Modal({ title, onClose, children, className = "" }) {
   const ref = useRef(null);
   useEffect(() => {
     const previous = document.activeElement;
@@ -19,7 +19,7 @@ export default function Modal({ title, onClose, children }) {
   return (
     <dialog
       ref={ref}
-      className="p-modal"
+      className={`p-modal ${className}`.trim()}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

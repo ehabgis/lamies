@@ -1,0 +1,248 @@
+/* Account screens (V5.1.4): change password, the forced change after a
+   temporary password, and the password fields of the users dialogs. Same
+   ink, blue and lines as the platform; Cairo comes from the page. */
+.acc-form,
+.acc-gate {
+  --acc-ink: #12365c;
+  --acc-blue: #0869c4;
+  --acc-line: #cbdfe9;
+  --acc-soft: #f2f8fc;
+  --acc-red: #b42318;
+  --acc-green: #127a46;
+  color: var(--acc-ink);
+}
+.acc-form {
+  display: grid;
+  gap: 4px;
+  max-width: 460px;
+}
+.acc-field label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.acc-pass {
+  position: relative;
+}
+.acc-pass input {
+  width: 100%;
+  min-height: 48px;
+  margin: 4px 0 10px;
+  padding: 10px 13px 10px 52px;
+  border: 1px solid var(--acc-line);
+  border-radius: 12px;
+  background: white;
+  font: inherit;
+  color: inherit;
+  text-align: right;
+}
+.acc-pass input:focus-visible {
+  outline: 3px solid #a64909;
+  outline-offset: 2px;
+}
+.acc-pass .acc-eye {
+  position: absolute;
+  inset-block: 8px 14px;
+  inset-inline-end: 6px;
+  min-height: 0;
+  width: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #3d6283;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.acc-pass .acc-eye:hover {
+  background: var(--acc-soft, #f2f8fc);
+}
+.acc-strength {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -4px 0 10px;
+}
+.acc-strength small {
+  font-size: 13px;
+  color: #3d6283;
+  line-height: 1.6;
+}
+.acc-meter {
+  display: inline-grid;
+  grid-template-columns: repeat(4, 18px);
+  gap: 3px;
+  flex: none;
+}
+.acc-meter i {
+  height: 6px;
+  border-radius: 3px;
+  background: #e2ebf2;
+}
+.acc-meter[data-score="1"] i:nth-child(-n + 1) { background: #d9534f; }
+.acc-meter[data-score="2"] i:nth-child(-n + 2) { background: #e0a100; }
+.acc-meter[data-score="3"] i:nth-child(-n + 3) { background: #2f8f5b; }
+.acc-meter[data-score="4"] i { background: #127a46; }
+.acc-warn {
+  margin: -6px 0 8px;
+  font-size: 14px;
+  color: #8a5a00;
+}
+.acc-error {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fdecea;
+  border: 1px solid #f5c2bd;
+  color: var(--acc-red, #b42318);
+  font-weight: 700;
+}
+.acc-ok {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e8f6ee;
+  border: 1px solid #b9e2c9;
+  color: var(--acc-green, #127a46);
+  font-weight: 700;
+}
+.acc-help {
+  margin: 2px 0 10px;
+  font-size: 14px;
+  color: #3d6283;
+}
+.acc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.acc-primary,
+.acc-secondary,
+.acc-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 9px 18px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.acc-primary {
+  background: var(--acc-blue, #0869c4);
+  border: 1px solid var(--acc-blue, #0869c4);
+  color: white;
+}
+.acc-primary:hover:not(:disabled) {
+  background: #0758a4;
+}
+.acc-primary.is-danger {
+  background: #b42318;
+  border-color: #b42318;
+}
+.acc-secondary {
+  background: white;
+  border: 1px solid var(--acc-line, #cbdfe9);
+  color: var(--acc-ink, #12365c);
+}
+.acc-primary:disabled,
+.acc-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.acc-link {
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: #075bab;
+  text-decoration: underline;
+  padding: 6px 4px;
+}
+.acc-done p {
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+/* The forced change: a calm full page, nothing else reachable. */
+.acc-gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: linear-gradient(180deg, #e8f5fc, #f7fbfe 60%);
+  font-family: Cairo, system-ui, sans-serif;
+}
+.acc-card {
+  width: min(100%, 500px);
+  background: white;
+  border: 1px solid var(--acc-line);
+  border-radius: 20px;
+  padding: 28px clamp(18px, 5vw, 34px);
+  box-shadow: 0 12px 32px rgb(18 54 92 / 0.08);
+}
+.acc-card h1 {
+  font-size: 1.45rem;
+  margin: 10px 0 6px;
+}
+.acc-card > p {
+  margin: 0 0 18px;
+  line-height: 1.8;
+}
+.acc-badge {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--acc-soft);
+  color: var(--acc-blue);
+}
+.acc-card .acc-form {
+  max-width: none;
+}
+
+/* Account dialogs: a form, so narrower than the lesson panels, and centred
+   (a page-wide margin reset would otherwise pin the dialog to a corner). */
+.p-modal.acc-modal {
+  margin: auto;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+}
+.p-modal.acc-modal .p-modal-body {
+  padding-bottom: 22px;
+}
+@media (max-width: 600px) {
+  .p-modal.acc-modal {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+/* Inside the admin page, `.cms button` would paint every button white with
+   navy text; the main action keeps its blue (or red) with white text. */
+.cms .acc-primary,
+.p-modal .acc-primary {
+  background: #0869c4;
+  border-color: #0869c4;
+  color: white;
+}
+.cms .acc-primary:hover:not(:disabled),
+.p-modal .acc-primary:hover:not(:disabled) {
+  background: #0758a4;
+}
+.cms .acc-primary.is-danger,
+.p-modal .acc-primary.is-danger {
+  background: #b42318;
+  border-color: #b42318;
+}
+.cms .acc-primary.is-danger:hover:not(:disabled),
+.p-modal .acc-primary.is-danger:hover:not(:disabled) {
+  background: #8f1c13;
+}

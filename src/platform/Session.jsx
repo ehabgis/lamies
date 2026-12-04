@@ -65,7 +65,11 @@ export function SessionProvider({ children }) {
       try {
         const result = await api("/auth/me");
         const next = result.user || null;
-        if ((next?.id || null) !== (userRef.current?.id || null)) setUser(next);
+        if (
+          (next?.id || null) !== (userRef.current?.id || null) ||
+          !!next?.mustChangePassword !== !!userRef.current?.mustChangePassword
+        )
+          setUser(next);
       } catch {}
     };
     const onVisible = () => recheck();

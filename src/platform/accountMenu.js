@@ -28,6 +28,7 @@ export function menuFor(user) {
       { id: "link", label: "ربط ولي الأمر" },
     );
   if (STAFF.includes(user.role)) items.push({ id: "admin", label: "الإدارة", to: "/admin" });
+  items.push({ id: "password", label: "تغيير كلمة المرور" });
   items.push({ id: "logout", label: "تسجيل الخروج" });
   return items;
 }

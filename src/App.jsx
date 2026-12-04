@@ -13,6 +13,7 @@ import "./styles/index.css";
 import "./platform/platform.css";
 import { SessionProvider, AccountGuard, useSession } from "./platform/Session";
 import Shell from "./platform/Shell";
+import { ForcedPasswordChange } from "./platform/PasswordChange";
 const EntryPage = lazy(() => import("./platform/EntryPage"));
 const JourneyPage = lazy(() => import("./platform/JourneyPage"));
 const ClassroomPage = lazy(() => import("./platform/LessonPage"));
@@ -64,7 +65,7 @@ function RouteLoader() {
 
 function AppContent() {
   const location = useLocation();
-  const { accountKey } = useSession();
+  const { accountKey, user } = useSession();
   const { setRoutePathname, speak, speechSupported } = useVoiceNarration();
   const announcedPathRef = useRef("");
   const isWelcomeRoute =
@@ -134,7 +135,8 @@ function AppContent() {
       {/* Built again when the account changes: no page keeps the previous person's answers. */}
       <div className="relative z-10" key={accountKey}>
         <Suspense fallback={<RouteLoader />}>
-          <Routes>
+          {/* A temporary password from the administrator is replaced first (V5.1.4). */}
+          {user?.mustChangePassword ? <ForcedPasswordChange /> : <Routes>
             <Route path="/" element={<EntryPage />} />
             <Route path="/explore" element={<JourneyPage demo />} />
             <Route path="/legacy" element={<WelcomeScreen />} />
@@ -181,7 +183,7 @@ function AppContent() {
             <Route path="/lesson/:lessonId" element={<LessonDashboard />} />
             <Route path="/awards" element={<AwardsPage />} />
             <Route path="/quiz/:locationId" element={<QuizPage />} />
-          </Routes>
+          </Routes>}
         </Suspense>
         {!isPlatformRoute && <MagicalNavbar />}
       </div>

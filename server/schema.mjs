@@ -15,7 +15,7 @@ import { seedRows } from "./db.mjs";
 import { fullContent } from "./demo.mjs";
 import { REQUIREMENTS } from "./progressLog.mjs";
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export class SchemaError extends Error {
   constructor(message) {
@@ -50,7 +50,22 @@ const VERSIONS = [
     "CREATE TABLE IF NOT EXISTS ai_usage(day TEXT NOT NULL,scope TEXT NOT NULL,key TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,neurons REAL NOT NULL DEFAULT 0,errors INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,scope,key))",
     "CREATE TABLE IF NOT EXISTS admin_recovery(secret_hash TEXT PRIMARY KEY,failures INTEGER NOT NULL DEFAULT 0,used_at INTEGER,action TEXT)",
   ]],
+  // 6 (V5.1.4): account management. Additive only: an audit log (no foreign
+  // key, so an entry outlives nothing it should not) and three user columns.
+  // Never holds a password, a hash or a token.
+  [6, [
+    "CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY,actor_id TEXT,action TEXT NOT NULL,target_id TEXT,details TEXT NOT NULL DEFAULT '{}',created_at INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS audit_log_time ON audit_log(created_at)",
+  ]],
 ];
+// Columns a version adds to an existing table, each only when missing.
+const COLUMNS = {
+  6: [
+    ["users", "must_change_password", "INTEGER NOT NULL DEFAULT 0"],
+    ["users", "last_login_at", "INTEGER"],
+    ["users", "password_changed_at", "INTEGER"],
+  ],
+};
 
 // The steps as a generator of operations, so one definition serves both the
 // synchronous and the asynchronous runner. Each yield is [op, sql, ...args]
@@ -61,6 +76,9 @@ function* steps({ seed }) {
     // users.disabled was added after version 1 without a version of its own.
     if (version === 1 && !(yield ["get", "SELECT 1 AS has FROM pragma_table_info('users') WHERE name='disabled'"]))
       yield ["run", "ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0"];
+    for (const [table, column, type] of COLUMNS[version] || [])
+      if (!(yield ["get", `SELECT 1 AS has FROM pragma_table_info('${table}') WHERE name=?`, column]))
+        yield ["run", `ALTER TABLE ${table} ADD COLUMN ${column} ${type}`];
     yield ["run", "INSERT OR IGNORE INTO schema_versions(version) VALUES(?)", version];
   }
   if (seed && !(yield ["get", "SELECT id FROM nodes LIMIT 1"]))

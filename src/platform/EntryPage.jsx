@@ -23,6 +23,7 @@ import {
   Star,
   Crown,
   X,
+  Key,
 } from "phosphor-react";
 // The older start-page sheets stay imported: other pages may rely on their
 // global rules. The new home (2026-12-03) is styled only in home-v5.css,
@@ -42,6 +43,7 @@ import * as narrator from "./narrator";
 import { loadGuest, saveGuest, rememberAvatar, avatarFor } from "./guestProfile";
 import WelcomeArt from "./WelcomeArt";
 import AppBar from "./AppBar";
+import { ChangePasswordDialog } from "./PasswordChange";
 import { readAchievements, JOURNEYS } from "./achievements";
 import { LESSONS_HREF } from "./links";
 import { openStudentLearning } from "./startStudent";
@@ -67,6 +69,7 @@ export default function EntryPage() {
   const [error, setError] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [forgot, setForgot] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
   const [guestOpen, setGuestOpen] = useState(false);
   const [guest, setGuest] = useState(loadGuest);
@@ -198,6 +201,7 @@ export default function EntryPage() {
   return (
     <div className="home5" dir="rtl">
       <AppBar mobileOnly onLogin={focusLogin} onRegister={() => setRegisterOpen(true)} />
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
       <main className="h5-main">
         {/* ---------------------------------------------------- hero */}
         <section className="h5-hero" aria-labelledby="h5-title">
@@ -256,6 +260,9 @@ export default function EntryPage() {
                 <Link className="h5-submit" to={homeOf(user)}>
                   <SignIn size={22} weight="bold" aria-hidden="true" /> افتح حسابي
                 </Link>
+                <button type="button" className="h5-link" onClick={() => setChangingPassword(true)}>
+                  <Key size={18} aria-hidden="true" /> تغيير كلمة المرور
+                </button>
                 <button type="button" className="h5-link" onClick={() => logout()}>
                   <SignOut size={18} aria-hidden="true" /> تسجيل الخروج
                 </button>
@@ -310,7 +317,7 @@ export default function EntryPage() {
                 </button>
                 {forgot && (
                   <p className="h5-note" role="status">
-                    اطلب من معلمك أو مسؤول المنصة مساعدتك في الدخول، أو استعن بولي أمرك.
+                    تواصل مع معلمك أو مسؤول المنصة (أو اطلب ذلك من ولي أمرك): يستطيع المسؤول تعيين كلمة مرور مؤقتة لحسابك، ثم تختار كلمتك الجديدة عند الدخول.
                   </p>
                 )}
                 <nav className="h5-accounts" aria-label="حسابات أخرى">

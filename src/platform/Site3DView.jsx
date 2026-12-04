@@ -188,7 +188,8 @@ export default function Site3DView({ site, photo, onClose, inline = false, start
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onCloseRef.current();
+    // Some views have no close (the Galala climb runs to its end): Escape does nothing there.
+    const onKey = (e) => e.key === "Escape" && onCloseRef.current?.();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);

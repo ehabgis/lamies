@@ -13,7 +13,7 @@ node --test tests/server/*.test.mjs
 
 ```sh
 export ADMIN_EMAIL='your-admin@example.org'
-read -s -p 'Admin password: ' ADMIN_PASSWORD
+IFS= read -rs -p 'Admin password: ' ADMIN_PASSWORD
 export ADMIN_PASSWORD
 node server/bootstrap.mjs
 unset ADMIN_PASSWORD

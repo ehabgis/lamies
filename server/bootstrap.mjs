@@ -16,7 +16,7 @@ let password = process.env.ADMIN_PASSWORD;
 if (!password) {
   if (stdin.isTTY) {
     console.error(
-      "For a private password prompt use: read -s ADMIN_PASSWORD; export ADMIN_PASSWORD (Bash), then run this command. Or pipe the password through stdin.",
+      "For a private password prompt use: IFS= read -rs ADMIN_PASSWORD; export ADMIN_PASSWORD (Bash), then run this command. Or pipe the password through stdin.",
     );
     process.exit(1);
   }

@@ -34,9 +34,10 @@ import "./media-library.css";
 // real type and size of each file, the storage ceiling, and that a file a
 // lesson uses cannot be deleted. This screen helps and explains.
 const KIND_ICON = { image: ImageIcon, video: FilmStrip, audio: MusicNotes, pdf: FilePdf };
-const STORAGE_NAME = { r2: "Cloudflare R2 (تخزين دائم)", local: "قرص الخادم", off: "غير متاح" };
+const STORAGE_NAME = { r2: "Cloudflare R2 (تخزين دائم)", supabase: "Supabase Storage المجاني (تخزين دائم)", local: "قرص الخادم", off: "غير متاح" };
 const OFF_REASON = {
   r2_config: "إعداد R2 على الخادم غير مكتمل؛ أضف المتغيرات المطلوبة في Render ثم أعد النشر.",
+  supabase_config: "إعداد Supabase على الخادم غير مكتمل؛ أضف SUPABASE_URL وSUPABASE_SECRET_KEY في Render ثم أعد النشر.",
   no_lasting_storage: "لا يوجد تخزين دائم بعد؛ الملفات على قرص Render المؤقت كانت ستضيع بعد إعادة التشغيل.",
   ephemeral: "الرفع متوقف بإعداد الخادم (UPLOAD_STORAGE=ephemeral).",
 };
@@ -101,8 +102,16 @@ function StorageMeter({ storage }) {
           عمليات هذا الشهر: كتابة {m.classA.toLocaleString("ar-EG")} من {storage.limits.classAStop.toLocaleString("ar-EG")} · قراءة {m.classB.toLocaleString("ar-EG")} من {storage.limits.classBStop.toLocaleString("ar-EG")}
         </p>
       )}
+      {storage.driver === "supabase" && storage.limits.egressStop && (
+        <p className="ml-storage-line">
+          نقل البيانات هذا الشهر: {formatBytes(m.bytesOut)} من {formatBytes(storage.limits.egressStop)}
+          {storage.egressLevel === "stopped" ? " · توقف عرض الملفات المرفوعة حتى الشهر القادم" : storage.egressLevel === "warn" ? " · اقترب من الحد" : ""}
+        </p>
+      )}
       <p className="ml-note">
-        هذه حدود احترازية داخل المنصة، وليست سقف فوترة مضمونًا لدى Cloudflare. الخطة المجانية لـ R2: ‏10 جيجابايت، ومليون عملية كتابة و10 ملايين قراءة شهريًا.
+        {storage.driver === "supabase"
+          ? "الخطة المجانية لـ Supabase بلا وسيلة دفع: ‏1 جيجابايت تخزين و5 جيجابايت نقل بيانات شهريًا. تتوقف المنصة عند 80% من كل حد، وعند التجاوز يقيّد Supabase الخدمة ولا يحتسب رسومًا. يتوقف المشروع المجاني بعد أسبوع بلا نشاط."
+          : "هذه حدود احترازية داخل المنصة، وليست سقف فوترة مضمونًا لدى Cloudflare. الخطة المجانية لـ R2: ‏10 جيجابايت، ومليون عملية كتابة و10 ملايين قراءة شهريًا."}
       </p>
       {!storage.uploads && (
         <p className="acc-warn ml-off" role="status">

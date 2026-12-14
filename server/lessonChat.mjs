@@ -135,10 +135,11 @@ const MARK_SCHEMA = {
   required: ["verdict", "message"],
   properties: { verdict: { type: "string", enum: ["correct", "partially_correct", "incorrect", "unclear"] }, message: { type: "string" } },
 };
-const BANNED = /نقاط|نقطة|درجة|درجات|\bxp\b|إنجاز/i;
+// Geography speaks of «درجات الحرارة»: a degree is refused only as a reward.
+const REWARD = /نقاط|نقطة|\bxp\b|إنجاز|(?:تحصل|ستحصل|حصلت|أمنحك|امنحك|نمنحك|تكسب|ستكسب)[^.؟!]{0,20}درج/i;
 const arabic = (t, max) => {
   const m = String(t || "").replace(/\s+/g, " ").trim();
-  return m && m.length <= max && /[؀-ۿ]/.test(m) && !BANNED.test(m) ? m : null;
+  return m && m.length <= max && /[؀-ۿ]/.test(m) && !REWARD.test(m) ? m : null;
 };
 function parseJson(raw) {
   const t = String(raw || "");
@@ -263,7 +264,7 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
         });
         const p = r.text ? parseJson(r.text) : null;
         const question = arabic(p?.question, 300);
-        const answer = arabic(p?.answer, 300);
+        const answer = arabic(p?.answer, 400);
         const hint = arabic(p?.hint, 300);
         const kw = Array.isArray(p?.keywords) ? p.keywords : typeof p?.keywords === "string" ? p.keywords.split(/[،,]/) : [];
         const keywords = kw.map((k) => arabic(k, 40)).filter(Boolean).slice(0, 3);
@@ -337,7 +338,9 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
     let prepared = preparedFor(intent, { content, lessonTitle, ctx, own, lastUser, message, previousAnswers });
     if (!useModel) return fallback(off, { answer: prepared });
     const r = await callModel({ admit, maxTokens: 380, messages: modelMessages({ turns, lessonTitle, content, resourceId, ctx, message, intent, lastAnswer, earlier: userTurns }) });
-    if (r.text) return { ...base, source: "ai", answer: r.text };
+    // A reply that hands out points or rewards is not shown.
+    if (r.text && !REWARD.test(r.text)) return { ...base, source: "ai", answer: r.text };
+    if (r.text) r.fail = "invalid";
     return fallback(r.fail, { answer: prepared, note: noteFor(r.fail, r.note), ...(r.fail === "limit" ? { limited: true } : {}), ...(r.fail === "error" ? { aiError: true } : {}) });
   }
 

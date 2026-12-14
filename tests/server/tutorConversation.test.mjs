@@ -396,3 +396,18 @@ test("a model hint that says the answer's key words is not shown; a guiding one 
   assert.equal(h2.answer, "فكّر في الطقس في مصر معظم أيام السنة.");
   assert.equal(h2.source, "ai");
 });
+
+test("model text: «درجات الحرارة» is geography; points or a grade as a reward are refused", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [
+    JSON.stringify({ question: "لماذا تناسب مصر إنتاج الطاقة الشمسية؟", answer: "بسبب سطوع الشمس وارتفاع درجات الحرارة طوال العام", keywords: ["سطوع"], hint: "فكّر في الطقس." }),
+    "أحسنت! ستحصل على 10 درجات و5 نقاط.",
+  ];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => replies.shift() } });
+  const ask = (message) => chat.ask({ actor: "rw", lessonId: "lesson-1", content, lessonTitle: "t", message, history: [], consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  assert.equal((await ask("اسألني سؤالًا عن الطاقة الشمسية")).source, "ai");
+  const r = await ask("ما الحديد؟");
+  assert.equal(r.source, "prepared");
+  assert.equal(r.fallbackReason, "invalid");
+  assert.doesNotMatch(r.answer, /نقاط|ستحصل/);
+});

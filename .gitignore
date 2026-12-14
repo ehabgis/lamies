@@ -12,3 +12,4 @@ server/data/
 *.sqlite
 *.sqlite-*
 !.env.example
+docs/research/report/report.html

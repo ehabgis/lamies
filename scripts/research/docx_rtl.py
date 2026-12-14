@@ -62,6 +62,10 @@ def main(path):
         doc.styles["Normal"].font.size = Pt(11)
     except KeyError:
         pass
+    # pandoc turns the HTML <title> into a Title paragraph; the body has it already.
+    for p in list(doc.paragraphs):
+        if p.style is not None and p.style.name == "Title":
+            p._p.getparent().remove(p._p)
     in_refs = False
     for p in doc.paragraphs:
         text = p.text.strip()

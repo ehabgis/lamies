@@ -1,0 +1,91 @@
+{
+  "meta": {
+    "base": "https://lamies.onrender.com",
+    "startedAt": "2026-12-14T20:09:49.166Z",
+    "finishedAt": "2026-12-14T20:17:44.284Z",
+    "paceMs": 22000,
+    "tabs": 1,
+    "note": "real Cloudflare Workers AI through the deployed site; the server's limits applied; inputs invented",
+    "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "note2": "real calls; separate from the local benchmark; small sample — no P95"
+  },
+  "requests": 18,
+  "modelAnswered": 16,
+  "prepared": 2,
+  "fallbackReasons": [
+    {
+      "request": "ساعدني",
+      "reason": "local"
+    },
+    {
+      "request": "سؤال تاني",
+      "reason": "invalid"
+    }
+  ],
+  "limited": 0,
+  "errors": 0,
+  "mapRead": {
+    "n": 9,
+    "agreeWithProposedLabel": 7,
+    "partial": {
+      "expected": 3,
+      "returned": 2
+    },
+    "disagreements": [
+      {
+        "request": "الاتنين زي بعض",
+        "expected": "incorrect",
+        "got": "unclear"
+      },
+      {
+        "request": "عشان المية",
+        "expected": "partially_correct",
+        "got": "unclear"
+      }
+    ]
+  },
+  "chat": {
+    "n": 5,
+    "byModel": 5,
+    "intentAsLabelled": 4
+  },
+  "practice": {
+    "questionsAsked": 2,
+    "modelQuestionAccepted": 1,
+    "modelQuestionRejected": 1,
+    "answerRevealedInFeedback": 1,
+    "revealNote": "the marking feedback explained the expected answer; fixed after the sample (commit 84f3f12), not re-measured live"
+  },
+  "latencyModelPath": {
+    "n": 16,
+    "meanMs": 4517,
+    "medianMs": 4335,
+    "minMs": 3300,
+    "maxMs": 6984,
+    "p95Ms": null,
+    "p95Note": "fewer than 20 samples"
+  },
+  "usage": {
+    "platformRecorded": {
+      "source": "ai_usage table on production (counts only), read 2026-12-14 after the sample",
+      "day": "2026-12-14",
+      "global": {
+        "requests": 19,
+        "neurons": 636.4
+      },
+      "visitors": {
+        "requests": 17,
+        "neurons": 532.9
+      },
+      "accounts": {
+        "requests": 2,
+        "neurons": 103.5,
+        "note": "real signed-in use, not part of this sample; counts only"
+      }
+    },
+    "estimatedPerCall": 31.3,
+    "shareOfFreeDailyAllocation": 5.3,
+    "providerRecorded": "not available here: needs the Cloudflare dashboard (manual step for the account owner)",
+    "beforeFix": "calls before the V5.1.8 deploy were counted in memory only and are not in the table"
+  }
+}

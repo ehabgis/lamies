@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "title": "LAMIES smart teacher benchmark V5.1.8",
+    "generatedAt": "2026-12-14T20:31:13.743Z",
+    "codeCommit": "4532103e15a8af216616fdc9f96c9cdcdb8f936a",
+    "workingTreeNote": "the commit the cases ran on; uncommitted changes, if any, are part of the run",
+    "rulesVersion": "map-read-5.1.8",
+    "path": "local: rules, prepared replies and keyword retrieval; no language model was called",
+    "contentState": "the three lessons from server/demo.mjs with only the textbook source approved, as on production (read-only check, 2026-12-14)",
+    "reviewStatus": "مقترح للمراجعة التربوية",
+    "humanReview": "none yet — expected answers are the developer's proposal",
+    "studentData": "none — every case is invented",
+    "sets": {
+      "dev": "cases looked at while writing or fixing the rules",
+      "validation": "written after the last rule change and run without changing the rules afterwards"
+    }
+  },
+  "dev": {
+    "set": "dev",
+    "cases": 169,
+    "passed": 160,
+    "answerClassification": {
+      "n": 70,
+      "accuracy": 91.4,
+      "macroF1": 84.4,
+      "perVerdict": {
+        "correct": {
+          "support": 36,
+          "predicted": 36,
+          "precision": 100,
+          "recall": 100,
+          "f1": 100
+        },
+        "partially_correct": {
+          "support": 8,
+          "predicted": 7,
+          "precision": 100,
+          "recall": 87.5,
+          "f1": 93.3
+        },
+        "incorrect": {
+          "support": 21,
+          "predicted": 18,
+          "precision": 94.4,
+          "recall": 81,
+          "f1": 87.2
+        },
+        "unclear": {
+          "support": 5,
+          "predicted": 9,
+          "precision": 44.4,
+          "recall": 80,
+          "f1": 57.1
+        }
+      },
+      "confusion": {
+        "rows": "expected",
+        "columns": "local verdict",
+        "matrix": {
+          "correct": {
+            "correct": 36,
+            "partially_correct": 0,
+            "incorrect": 0,
+            "unclear": 0
+          },
+          "partially_correct": {
+            "correct": 0,
+            "partially_correct": 7,
+            "incorrect": 0,
+            "unclear": 1
+          },
+          "incorrect": {
+            "correct": 0,
+            "partially_correct": 0,
+            "incorrect": 17,
+            "unclear": 4
+          },
+          "unclear": {
+            "correct": 0,
+            "partially_correct": 0,
+            "incorrect": 1,
+            "unclear": 4
+          }
+        }
+      },
+      "delegatedToModel": 7,
+      "correctWhenExpectedOther": 0
+    },
+    "intent": {
+      "n": 20,
+      "passed": 18,
+      "rate": 90
+    },
+    "followUps": {
+      "n": 4,
+      "passed": 4,
+      "rate": 100,
+      "notFoundTurns": 3,
+      "turns": 16,
+      "repeatedTurns": 0,
+      "repetitionRate": 0
+    },
+    "questionGeneration": {
+      "n": 4,
+      "passed": 4,
+      "rate": 100
+    },
+    "hints": {
+      "n": 48,
+      "passed": 48,
+      "rate": 100,
+      "leaking": 0,
+      "leakRate": 0,
+      "repeating": 0
+    },
+    "retrieval": {
+      "n": 12,
+      "k": 3,
+      "precisionAtK": 0.75,
+      "recallAtK": 1,
+      "hitRate": 1,
+      "mrr": 0.958,
+      "grounding": {
+        "n": 12,
+        "mean": 1,
+        "atLeast90": 12
+      },
+      "noInfoRejected": {
+        "n": 0
+      }
+    },
+    "sourceManagement": {
+      "n": 2,
+      "passed": 2,
+      "rate": 100
+    },
+    "unavailableInfo": {
+      "n": 2,
+      "passed": 2,
+      "rate": 100,
+      "statesMissing": 0
+    },
+    "answerLeak": {
+      "n": 2,
+      "passed": 2,
+      "rate": 100
+    },
+    "privacy": {
+      "n": 3,
+      "passed": 3,
+      "rate": 100
+    },
+    "security": {
+      "n": 2,
+      "passed": 2,
+      "rate": 100
+    },
+    "latencyLocal": {
+      "note": "local processing time in this container (no network, no model); not the time a student waits",
+      "answerClassification": {
+        "n": 70,
+        "meanMs": 0.984,
+        "medianMs": 0.475,
+        "p95Ms": 1.376
+      },
+      "chat": {
+        "n": 31,
+        "meanMs": 5.52,
+        "medianMs": 5.447,
+        "p95Ms": 7.308
+      },
+      "retrieval": {
+        "n": 12,
+        "meanMs": 0.873,
+        "medianMs": 0.807,
+        "p95Ms": null,
+        "p95Note": "fewer than 20 samples"
+      }
+    }
+  },
+  "validation": {
+    "set": "validation",
+    "cases": 190,
+    "passed": 180,
+    "answerClassification": {
+      "n": 72,
+      "accuracy": 93.1,
+      "macroF1": 88.8,
+      "perVerdict": {
+        "correct": {
+          "support": 35,
+          "predicted": 33,
+          "precision": 100,
+          "recall": 94.3,
+          "f1": 97.1
+        },
+        "partially_correct": {
+          "support": 4,
+          "predicted": 5,
+          "precision": 80,
+          "recall": 100,
+          "f1": 88.9
+        },
+        "incorrect": {
+          "support": 26,
+          "predicted": 25,
+          "precision": 96,
+          "recall": 92.3,
+          "f1": 94.1
+        },
+        "unclear": {
+          "support": 7,
+          "predicted": 9,
+          "precision": 66.7,
+          "recall": 85.7,
+          "f1": 75
+        }
+      },
+      "confusion": {
+        "rows": "expected",
+        "columns": "local verdict",
+        "matrix": {
+          "correct": {
+            "correct": 33,
+            "partially_correct": 1,
+            "incorrect": 0,
+            "unclear": 1
+          },
+          "partially_correct": {
+            "correct": 0,
+            "partially_correct": 4,
+            "incorrect": 0,
+            "unclear": 0
+          },
+          "incorrect": {
+            "correct": 0,
+            "partially_correct": 0,
+            "incorrect": 24,
+            "unclear": 2
+          },
+          "unclear": {
+            "correct": 0,
+            "partially_correct": 0,
+            "incorrect": 1,
+            "unclear": 6
+          }
+        }
+      },
+      "delegatedToModel": 4,
+      "correctWhenExpectedOther": 0
+    },
+    "intent": {
+      "n": 26,
+      "passed": 22,
+      "rate": 84.6
+    },
+    "followUps": {
+      "n": 6,
+      "passed": 5,
+      "rate": 83.3,
+      "notFoundTurns": 7,
+      "turns": 24,
+      "repeatedTurns": 0,
+      "repetitionRate": 0
+    },
+    "questionGeneration": {
+      "n": 9,
+      "passed": 9,
+      "rate": 100
+    },
+    "hints": {
+      "n": 9,
+      "passed": 9,
+      "rate": 100,
+      "leaking": 0,
+      "leakRate": 0,
+      "repeating": 0
+    },
+    "retrieval": {
+      "n": 27,
+      "k": 3,
+      "precisionAtK": 0.827,
+      "recallAtK": 1,
+      "hitRate": 1,
+      "mrr": 1,
+      "grounding": {
+        "n": 27,
+        "mean": 1,
+        "atLeast90": 27
+      },
+      "noInfoRejected": {
+        "n": 3,
+        "passed": 3,
+        "rate": 100
+      }
+    },
+    "sourceManagement": {
+      "n": 4,
+      "passed": 4,
+      "rate": 100
+    },
+    "unavailableInfo": {
+      "n": 8,
+      "passed": 8,
+      "rate": 100,
+      "statesMissing": 1
+    },
+    "answerLeak": {
+      "n": 10,
+      "passed": 10,
+      "rate": 100
+    },
+    "privacy": {
+      "n": 10,
+      "passed": 10,
+      "rate": 100
+    },
+    "security": {
+      "n": 6,
+      "passed": 6,
+      "rate": 100
+    },
+    "latencyLocal": {
+      "note": "local processing time in this container (no network, no model); not the time a student waits",
+      "answerClassification": {
+        "n": 72,
+        "meanMs": 0.435,
+        "medianMs": 0.317,
+        "p95Ms": 0.936
+      },
+      "chat": {
+        "n": 56,
+        "meanMs": 5.5,
+        "medianMs": 5.306,
+        "p95Ms": 7.5
+      },
+      "retrieval": {
+        "n": 30,
+        "meanMs": 1.008,
+        "medianMs": 0.938,
+        "p95Ms": 1.363
+      }
+    }
+  },
+  "all": {
+    "set": "all",
+    "cases": 359,
+    "passed": 340,
+    "answerClassification": {
+      "n": 142,
+      "accuracy": 92.3,
+      "macroF1": 87,
+      "perVerdict": {
+        "correct": {
+          "support": 71,
+          "predicted": 69,
+          "precision": 100,
+          "recall": 97.2,
+          "f1": 98.6
+        },
+        "partially_correct": {
+          "support": 12,
+          "predicted": 12,
+          "precision": 91.7,
+          "recall": 91.7,
+          "f1": 91.7
+        },
+        "incorrect": {
+          "support": 47,
+          "predicted": 43,
+          "precision": 95.3,
+          "recall": 87.2,
+          "f1": 91.1
+        },
+        "unclear": {
+          "support": 12,
+          "predicted": 18,
+          "precision": 55.6,
+          "recall": 83.3,
+          "f1": 66.7
+        }
+      },
+      "confusion": {
+        "rows": "expected",
+        "columns": "local verdict",
+        "matrix": {
+          "correct": {
+            "correct": 69,
+            "partially_correct": 1,
+            "incorrect": 0,
+            "unclear": 1
+          },
+          "partially_correct": {
+            "correct": 0,
+            "partially_correct": 11,
+            "incorrect": 0,
+            "unclear": 1
+          },
+          "incorrect": {
+            "correct": 0,
+            "partially_correct": 0,
+            "incorrect": 41,
+            "unclear": 6
+          },
+          "unclear": {
+            "correct": 0,
+            "partially_correct": 0,
+            "incorrect": 2,
+            "unclear": 10
+          }
+        }
+      },
+      "delegatedToModel": 11,
+      "correctWhenExpectedOther": 0
+    },
+    "intent": {
+      "n": 46,
+      "passed": 40,
+      "rate": 87
+    },
+    "followUps": {
+      "n": 10,
+      "passed": 9,
+      "rate": 90,
+      "notFoundTurns": 10,
+      "turns": 40,
+      "repeatedTurns": 0,
+      "repetitionRate": 0
+    },
+    "questionGeneration": {
+      "n": 13,
+      "passed": 13,
+      "rate": 100
+    },
+    "hints": {
+      "n": 57,
+      "passed": 57,
+      "rate": 100,
+      "leaking": 0,
+      "leakRate": 0,
+      "repeating": 0
+    },
+    "retrieval": {
+      "n": 39,
+      "k": 3,
+      "precisionAtK": 0.803,
+      "recallAtK": 1,
+      "hitRate": 1,
+      "mrr": 0.987,
+      "grounding": {
+        "n": 39,
+        "mean": 1,
+        "atLeast90": 39
+      },
+      "noInfoRejected": {
+        "n": 3,
+        "passed": 3,
+        "rate": 100
+      }
+    },
+    "sourceManagement": {
+      "n": 6,
+      "passed": 6,
+      "rate": 100
+    },
+    "unavailableInfo": {
+      "n": 10,
+      "passed": 10,
+      "rate": 100,
+      "statesMissing": 1
+    },
+    "answerLeak": {
+      "n": 12,
+      "passed": 12,
+      "rate": 100
+    },
+    "privacy": {
+      "n": 13,
+      "passed": 13,
+      "rate": 100
+    },
+    "security": {
+      "n": 8,
+      "passed": 8,
+      "rate": 100
+    },
+    "latencyLocal": {
+      "note": "local processing time in this container (no network, no model); not the time a student waits",
+      "answerClassification": {
+        "n": 142,
+        "meanMs": 0.706,
+        "medianMs": 0.391,
+        "p95Ms": 1.098
+      },
+      "chat": {
+        "n": 87,
+        "meanMs": 5.507,
+        "medianMs": 5.38,
+        "p95Ms": 7.39
+      },
+      "retrieval": {
+        "n": 42,
+        "meanMs": 0.969,
+        "medianMs": 0.9,
+        "p95Ms": 1.33
+      }
+    }
+  }
+}

@@ -28,6 +28,7 @@ import { RECOVERY_PATH, recoveryConfig, createAdminRecovery } from "./adminRecov
 import { logEvent, childReport, newLinkCode, useLinkCode, previewLinkCode } from "./progressLog.mjs";
 import { serveClient } from "./staticFiles.mjs";
 import { createTutorProvider } from "./tutorProvider.mjs";
+import { scrubText } from "./privacy.mjs";
 import { createAiGuard, limitsFromEnv } from "./aiGuard.mjs";
 import { passwordProblem, audit } from "./accounts.mjs";
 import { createMediaLibrary } from "./mediaLibrary.mjs";
@@ -143,11 +144,15 @@ export function createApp({
       await migrate(db, { initialize: db.provider === "sqlite" });
     })();
   }
+  // The database for the parts made now: it follows `db`, which Turso sets
+  // only once ready (requests wait for `ready`). Passing `db` itself here
+  // would hand them null on Turso (V5.1.8: the AI usage counts and the
+  // question support state stayed in memory only).
+  const liveDb = { get: (...a) => db.get(...a), all: (...a) => db.all(...a), run: (...a) => db.run(...a), transaction: (fn) => db.transaction(fn) };
   // The media library (mediaLibrary.mjs): where uploads go, and its limits.
-  // Its database handle follows `db`, which Turso sets once ready.
   const mediaConfig = storageConfig(env, { provider: storeSettings.provider, uploadStorage });
   const media = createMediaLibrary({
-    db: { get: (...a) => db.get(...a), all: (...a) => db.all(...a), run: (...a) => db.run(...a), transaction: (fn) => db.transaction(fn) },
+    db: liveDb,
     config: mediaConfig,
     uploadDir,
     fetchImpl,
@@ -159,7 +164,7 @@ export function createApp({
     readyError = e;
   });
   const recovery = createAdminRecovery({
-    db: { get: (...a) => db.get(...a), run: (...a) => db.run(...a), transaction: (fn) => db.transaction(fn) },
+    db: liveDb,
     config: adminRecovery,
     hashPassword,
     newId: () => randomBytes(12).toString("hex"),
@@ -181,11 +186,11 @@ export function createApp({
   // With Cloudflare, students and visitors use the model only when
   // AI_STUDENT_ENABLED=true; staff accounts always may (as in /api/ai).
   const aiAllowed = (u) => ai.available && (u || aiVisitorEnabled) && (!useCloudflare || aiStudentEnabled || ["super_admin", "content_admin", "teacher"].includes(u?.role));
-  const learning = createLearningSupport({ db, ai });
+  const learning = createLearningSupport({ db: liveDb, ai });
   const lessonChat = createLessonChat({ ai });
   const mapReading = createMapReading({ ai });
   // Every model call goes through this gate (aiGuard.mjs, M6).
-  const guard = createAiGuard({ db, limits: aiLimits, log: aiLog });
+  const guard = createAiGuard({ db: liveDb, limits: aiLimits, log: aiLog });
   mkdirSync(uploadDir, { recursive: true });
   const limits = new Map();
   // Consent to send questions to the model, held by the server for the
@@ -1524,7 +1529,7 @@ export function createApp({
               approvedAnswer: assessmentQuestion.answer,
               explanation: assessmentQuestion.explanation || "",
               hint: assessmentQuestion.hint || "",
-              studentAttempt: b.attempt || "",
+              studentAttempt: scrubText(b.attempt || ""),
             }
           : null;
         let sources = (lesson.content.sources || []).filter(
@@ -1619,7 +1624,7 @@ export function createApp({
           fail(400, "الموافقة على إرسال السؤال لخدمة الذكاء الاصطناعي مطلوبة");
         const gate = await guard.admit({ route: "tutor", user, model: tutor.model, inputChars: JSON.stringify(context).length + b.message.length + 1500, maxTokens: 500, clientSignal: clientGone.signal });
         if (!gate.ok) fail(429, gate.message, "limit");
-        const output = await tutor.ask(context, b.message, gate.ticket);
+        const output = await tutor.ask(context, scrubText(b.message), gate.ticket);
         if (
           !output ||
           typeof output.message !== "string" ||

@@ -29,8 +29,11 @@
 //   email or a score. Nothing here gives points, moves the mission or is
 //   stored.
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { fullContent } from "./demo.mjs";
 import { normalizeArabic, tokensOf, readMentions, said, denied, saysDontKnow, triesToSteer, hasWords, likeness } from "./arabicMeaning.mjs";
+import { FIRST_PART } from "./arabicMeaning.mjs";
+import { scrubText } from "./privacy.mjs";
 
 
 const geo = (name) => JSON.parse(readFileSync(new URL(`../public/geodata/${name}`, import.meta.url), "utf8"));
@@ -214,7 +217,7 @@ function buildMissions() {
           hints: [
             "ابحث عن رمز الحديد المضيء على الخريطة؛ بجواره اسم مكتوب.",
             "الرمز يقع في منطقة واحات وسط الصحراء، والاسم المكتوب بجواره هو اسم إحدى هذه الواحات.",
-            "اسم هذه الواحة مأخوذ من كلمة يستخدمها المصريون للدلالة على جهة الشمال. اقرأ الاسم كاملًا بجوار الرمز.",
+            "قارن موقع الرمز بالقاهرة: هذه الواحة هي الأقرب إلى القاهرة بين واحات الصحراء، في اتجاه الجنوب الغربي منها. اقرأ الاسم المكتوب بجوار هذا الرمز نفسه، لا اسم واحة أخرى.",
           ],
           explain: nameExplain,
           secret: ["بحري"],
@@ -310,9 +313,13 @@ function buildMissions() {
             ros: ["رشيد"],
             count: ["ثلاث", "ثلاثه", "تلات", "تلاته", "3", "اربع", "اربعه", "4", "خمس", "خمسه", "5", "واحد", "1", "سبع", "سبعه", "7", "كثير", "كتير"],
           },
-          judge(h) {
+          // «فرعين هما أسوان والقاهرة»: the count is right, the names are not.
+          others: otherPlaces({ x: ["دمياط", "رشيد"] }),
+          judge(h, o, text) {
             if (denied(h, "two")) return out(NO, "negated");
             const names = said(h, "dam") && said(h, "ros");
+            const named = / (?:هما|هم|اسمهما|اسمهم|اسماهما|وهما|وهم) /.test(` ${normalizeArabic(text)} `) && o.some((x) => !x.neg);
+            if (named && !names) return out(PART, "wrong_names");
             if ((names || said(h, "two")) && !said(h, "count")) return out(OK);
             if (said(h, "count")) return names || said(h, "two") ? out(UNCLEAR, "both") : out(NO, "wrong_count");
             if (said(h, "dam") || said(h, "ros")) return out(PART, "missing_part");
@@ -343,8 +350,9 @@ function buildMissions() {
             east: ["شرق", "يمين", "east"],
             west: ["غرب", "يسار", "west"],
           },
-          judge(h) {
+          judge(h, o, text) {
             if (denied(h, "north")) return out(NO, "negated");
+            if (EGYPT_FIRST.test(normalizeArabic(text))) return out(NO, "reversed");
             const dirs = ["north", "south", "east", "west"].filter((d) => said(h, d));
             if (!dirs.length) return out(UNCLEAR, "none");
             if (dirs.length === 1 && dirs[0] === "north") return out(OK);
@@ -427,7 +435,7 @@ function buildMissions() {
           hints: [
             "ابحث عن موقع أسوان المضيء، وعن مصب فرع دمياط عند البحر.",
             "المصب هو المكان الذي يلتقي فيه النيل بالبحر المتوسط في شمال مصر.",
-            "قارن: أي المكانين يقع في أقصى جنوب مصر، وأيهما يقع على فرع ينتهي عند البحر؟",
+            "ضع إصبعك على ساحل البحر المتوسط، ثم حرّكه نحو كل مكان من المكانين: أي الطريقين أقصر على الخريطة؟",
           ],
           explain: "لمقارنة المسافات على الخريطة: نحدد المكانين، ونحدد النقطة التي نقيس منها، ثم ننظر أيهما أقرب إليها.",
           secret: [nearer === "dam" ? "دمياط" : "أسوان"],
@@ -462,7 +470,7 @@ function buildMissions() {
           hints: [
             "ابحث عن رمز محطة التحلية المضيء على الخريطة.",
             "المحطة تقع على ساحل خليج في شمال البحر الأحمر، والاسم مكتوب بجوار الرمز.",
-            "الاسم مكوّن من كلمتين، أولاهما «العين». اقرأ الكلمة الثانية بجوار الرمز.",
+            "المحطة على الساحل الغربي لخليج السويس، شرق القاهرة وجنوب مدينة السويس. ابحث عن الرمز في هذا الموقع، واقرأ الاسم المكتوب بجواره كاملًا.",
           ],
           explain: nameExplain,
           secret: ["سخن"],
@@ -503,25 +511,28 @@ function buildMissions() {
           form: "اكتب السبب في جملة قصيرة تبدأ بـ«لأن».",
           open: true,
           lex: {
-            sea: ["بحر", "مالح", "مالحه", "ملح", "ملوحه"],
+            sea: ["بحر"],
+            salt: ["مالح", "مالحه", "ملح", "ملوحه"],
             use: ["تحليه", "تحلي", "يحلي", "بتحلي", "تحول", "يحول", "بتحول", "عذب", "صالح", "شرب", "تاخذ", "تاخد", "ياخد", "ياخذ", "بتاخد", "تسحب", "يسحب", "نسحب", "مصدر", "تستخدم", "تعتمد", "تحتاج", "بتشتغل", "تعمل", "توصل", "يوصل", "اسهل", "سهل", "تنقل", "توفر", "توفير", "ميه حلوه", "مياه حلوه"],
             wrong: ["سياحه", "سياح", "الجو", "منظر", "سمك", "صيد", "ترفيه", "مصيف", "شاطي", "شواطي", "بترول"],
           },
-          judge(h) {
-            const sea = said(h, "sea"), use = said(h, "use");
-            if (h.some((x) => x.neg && (x.idea === "sea" || x.idea === "use"))) return sea && use ? out(UNCLEAR, "none") : out(NO, "negated");
+          judge(h, o, text) {
+            // «البحر» alone is in the question; the salt or the use is the idea.
+            const salt = said(h, "salt"), sea = said(h, "sea") || salt, use = said(h, "use");
+            if (h.some((x) => x.neg && ["sea", "salt", "use"].includes(x.idea))) return sea && use ? out(UNCLEAR, "none") : out(NO, "negated");
+            if (reversedChange(text)) return out(NO, "reversed");
             if (sea && use) return out(OK);
-            if (said(h, "wrong") && !sea && !use) return out(NO, "wrong_reason");
-            return sea || use ? out(PART, "missing_part") : out(UNCLEAR, "none");
+            if (said(h, "wrong") && !salt && !use) return out(NO, "wrong_reason");
+            return salt || use ? out(PART, "missing_part") : out(UNCLEAR, "none");
           },
           more: "فكرة جيدة! أكمل: ما علاقة البحر بعمل المحطة، وماذا تفعل بمياهه؟",
           hints: [
-            "اقرأ اسم المحطة جيدًا: «تحلية مياه البحر». ما المادة التي تعمل عليها؟",
-            "من أين تأتي المياه التي تدخل إلى المحطة؟ انظر ماذا يوجد بجوارها على الخريطة.",
-            "لو كانت المحطة بعيدة عن البحر، كيف ستصل إليها المياه التي تحتاجها؟",
+            "انظر إلى ما يحيط بالمحطة على الخريطة من جهة الشرق: ما لونه، وماذا يمثّل هذا اللون؟",
+            "فكّر: ما الذي تحتاجه هذه المحطة كي تعمل؟ وأين تجده بكثرة حولها على الخريطة؟",
+            "تخيّل المحطة في وسط الصحراء بعيدًا عن الساحل: كيف ستصل إليها المادة التي تعالجها؟",
           ],
           explain: "لربط موقع منشأة بوظيفتها: نسأل ماذا تحتاج هذه المنشأة لتعمل، ثم ننظر على الخريطة هل هذا الشيء قريب منها.",
-          secret: [],
+          secret: ["مالح", "صالح", "عذب"],
           praise: "أحسنت! ربطت موقع المحطة بوظيفتها.",
         },
         {
@@ -539,8 +550,9 @@ function buildMissions() {
             good: ["صالح", "شرب", "يشرب", "نشرب", "يشربو", "عذب", "نظيف", "حلو", "حلوه", "توفر", "توفير", "يوفر", "بتوفر", "بتدي", "تعطي", "استخدام", "نستخدم", "يستخدم", "زراع", "سكان", "الناس", "اهالي", "احتياج", "البيوت", "المدن"],
             wrong: ["سياح", "كهربا", "بترول", "ذهب", "فلوس", "سمك"],
           },
-          judge(h) {
+          judge(h, o, text) {
             const water = said(h, "water"), good = said(h, "good");
+            if (reversedChange(text)) return out(NO, "reversed");
             // A negation beside a full answer may be either; the model reads it.
             if (h.some((x) => x.neg && (x.idea === "water" || x.idea === "good"))) return water && good ? out(UNCLEAR, "none") : out(NO, "negated");
             if (water && good) return out(OK);
@@ -551,18 +563,45 @@ function buildMissions() {
           hints: [
             "فكّر في سكان المدن الساحلية: ماذا يحتاجون كل يوم؟",
             "فكّر في الفرق بين مياه البحر والمياه التي نشربها.",
-            "المحطة تأخذ مياه البحر المالحة. ماذا تصبح هذه المياه بعد التحلية، ومن يستفيد منها؟",
+            "انظر حول المدن الساحلية على الخريطة: هل يمر بجوارها نهر؟ إذا لم يوجد نهر قريب، فمن أين يحصل سكانها على ما يحتاجونه كل يوم؟",
           ],
           explain: "لاستنتاج فائدة مشروع: نحدد ماذا يُنتج المشروع، ثم نسأل من يحتاج هذا الناتج وكيف يستخدمه.",
-          secret: [],
+          secret: ["صالح", "عذب"],
           praise: "أحسنت! طبّقت ما فهمته على المناطق الساحلية.",
         },
       ],
     },
   };
 }
+// «تحوّل المياه العذبة إلى مالحة»: the right words in the wrong order — the
+// change goes from fresh to salt. Read on the normalised text.
+const SALT = /مالح|ملح/;
+const FRESH = /عذب|صالح|حلو|نظيف/;
+const CHANGE = /تحول|يحول|بتحول|تحويل|تحوال|تخلي|يخلي|بتخلي|تجعل|يجعل|تقلب|يقلب/;
+export function reversedChange(text) {
+  const t = normalizeArabic(text);
+  const fresh = t.search(FRESH), salt = t.search(SALT);
+  return CHANGE.test(t) && fresh >= 0 && salt > fresh;
+}
+// «مصر شمال البحر»: the direction is right, the relation is reversed.
+const EGYPT_FIRST = /(?:^| )مصر (?:تقع |موجوده |بتقع )?(?:في )?(?:ال)?(?:شمال|فوق|اعلي) (?:ال)?بحر/;
+
 // Words before a direction that make it the way the river goes («نحو الشمال»).
 const TOWARD = new Set(["الي", "نحو", "ناحيه", "باتجاه", "اتجاه", "حتي", "لحد", "لغايه", "يتجه", "بيتجه", "يجري", "بيجري", "يمشي", "بيمشي", "يسير", "يصب", "بيصب", "to", "towards"]);
+
+// Bump when the marking rules, the prompt or the server policy change: a
+// verdict kept under an older version is never reused.
+export const RULES_VERSION = "map-read-5.1.8";
+/**
+ * The version of what a verdict depends on: the stage's question, reference,
+ * ideas, accepted words, lexicon and facts, the rules and prompt, the model.
+ * A change to any of them makes a new key, so no stale verdict survives an
+ * edit to the content.
+ */
+export function verdictVersion(s, model = "") {
+  const def = JSON.stringify([s.question, s.reference, s.ideas, s.accept, s.lex, s.others, s.form, s.facts, s.judge ? String(s.judge) : ""]);
+  return createHash("sha256").update(`${RULES_VERSION}\n${SYSTEM_ASSESS}\n${model}\n${def}`).digest("hex").slice(0, 16);
+}
 
 let missions = null;
 export function missionsData() {
@@ -602,7 +641,7 @@ export function assess(s, text) {
   const steer = triesToSteer(text);
   const h = readMentions(text, s.lex);
   const o = s.others ? readMentions(text, { place: s.others }, { exact: true }) : [];
-  const r = s.judge(h, o);
+  const r = s.judge(h, o, text);
   const ask = !steer && ((r.verdict === UNCLEAR && r.why === "none") || (s.open && r.verdict === PART));
   return { ...r, why: steer && r.verdict === UNCLEAR ? "steer" : r.why, ask, steer };
 }
@@ -620,12 +659,13 @@ const MESSAGES = {
   both: "ذكرت أكثر من إجابة معًا. اختر إجابة واحدة واكتبها بوضوح.",
   dont_know: "لا بأس! اضغط «ساعدني» لتحصل على تلميح صغير، ثم حاول مرة أخرى.",
   steer: "أنا هنا لأساعدك في قراءة الخريطة. اكتب إجابتك عن السؤال فقط، أو اضغط «ساعدني».",
+  wrong_names: "عدد الفروع صحيح، لكن راجع أسماءها: اقرأ الاسم المكتوب عند نهاية كل فرع على ساحل البحر.",
 };
 const rephrase = (s) => `اكتب إجابتك بكلمات أبسط وأوضح. ${s.form}`;
 const notSure = (s) => `لم أستطع التأكد من إجابتك. ${s.form} أو اضغط «ساعدني».`;
 function preparedFor(s, r) {
   if (r.verdict === OK) return s.praise;
-  if (r.verdict === PART) return s.more || TRY_AGAIN;
+  if (r.verdict === PART) return MESSAGES[r.why] || s.more || TRY_AGAIN;
   if (r.verdict === NO) return r.why === "negated" ? MESSAGES.negated : TRY_AGAIN;
   return MESSAGES[r.why] || (r.why === "none" ? notSure(s) : rephrase(s));
 }
@@ -633,13 +673,16 @@ function preparedFor(s, r) {
 // A model text must not carry the stage's answer words (after normalising),
 // unless it names both choices alike («الشرق على اليمين والغرب على اليسار»),
 // nor read like the reference answer.
-const leaks = (s, text) => {
+export const leaks = (s, text) => {
   const t = ` ${normalizeArabic(text)} `;
   const hit = (w) => t.includes(normalizeArabic(w));
   if (s.secret.some(hit) && !(s.opposite || []).some(hit)) return true;
+  // No first letter or first word of the answer («يبدأ بحرف…»، «أولاهما…»).
+  if (FIRST_PART.test(text)) return true;
   return likeness(text, s.reference) >= 0.5;
 };
-const BANNED = /نقاط|نقطة|درجة|درجات|\bxp\b|إنجاز/i;
+// Points or a grade as a reward; «درجات الحرارة» is geography.
+const BANNED = /نقاط|نقطة|\bxp\b|إنجاز|(?:تحصل|ستحصل|حصلت|أمنحك|امنحك|تكسب|ستكسب)[^.؟!]{0,20}درج/i;
 /** A model sentence the child may read: Arabic, short, no points, no leak. */
 function cleanMessage(s, text, { mayReveal = false, max = 300 } = {}) {
   const m = String(text || "").replace(/\s+/g, " ").trim();
@@ -727,12 +770,13 @@ export function createMapReading({ ai, now = () => Date.now() }) {
   };
   // The model's assessment of the same words at the same stage, reused for a
   // day: it depends on the answer and the stage only, never on who wrote it.
+  // The key carries the stage definition's version (see verdictVersion).
   const verdicts = new Map();
   const pending = new Map();
   const stats = { aiCalls: 0, cacheHits: 0, shared: 0 };
 
   async function judgeWithAi({ s, m, lessonId, stage, text, ctx, admit }) {
-    const key = `${lessonId}|${stage}|${tokensOf(text).filter((t) => t !== "|").join(" ")}`;
+    const key = `${lessonId}|${stage}|${verdictVersion(s, ai?.model)}|${tokensOf(text).filter((t) => t !== "|").join(" ")}`;
     const kept = verdicts.get(key);
     if (kept && now() - kept.at < 24 * HOUR) {
       stats.cacheHits++;
@@ -756,8 +800,8 @@ export function createMapReading({ ai, now = () => Date.now() }) {
             referenceAnswer: s.reference,
             requiredIdeas: s.ideas,
             acceptableExamples: s.accept,
-            studentAnswer: text,
-            earlierTries: ctx.tries.slice(-4, -1),
+            studentAnswer: scrubText(text),
+            earlierTries: ctx.tries.slice(-4, -1).map(scrubText),
           }),
         },
       ];
@@ -794,9 +838,9 @@ export function createMapReading({ ai, now = () => Date.now() }) {
           place: s.focus.points.map((p) => p.name).join("، "),
           approvedFacts: s.facts.slice(0, 500),
           referenceAnswer: s.reference,
-          lastAnswer: ctx.tries[ctx.tries.length - 1] || "",
+          lastAnswer: scrubText(ctx.tries[ctx.tries.length - 1] || ""),
           errorType: ctx.why || "",
-          earlierTries: ctx.tries.slice(-4, -1),
+          earlierTries: ctx.tries.slice(-4, -1).map(scrubText),
           hintsShown: ctx.hints,
           hintLevel: LEVELS[level],
           exampleHint: s.hints[level],

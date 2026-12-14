@@ -25,8 +25,9 @@
 // points, record nothing and never change how a lesson is completed. Their
 // expected answer stays on the server until the student asks for it after
 // trying. No name, email or result is sent; nothing is cached.
-import { normalizeArabic, readMentions, said, denied, tokensOf, likeness } from "./arabicMeaning.mjs";
+import { normalizeArabic, readMentions, said, denied, tokensOf, likeness, FIRST_PART } from "./arabicMeaning.mjs";
 import { detectIntent, INTENT_TASKS } from "./tutorIntent.mjs";
+import { scrubText } from "./privacy.mjs";
 
 const STOP = new Set(
   [
@@ -280,7 +281,7 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
         const check = !r.text ? null : !p ? "parse" : !question ? `question:${qRaw == null ? "none" : Array.isArray(qRaw) ? "list" : typeof qRaw === "object" ? "object" : !String(qVal || "").trim() ? "empty" : String(qVal || "").length > 400 ? "long" : /[؀-ۿ]/.test(String(qVal)) ? "reward" : "notarabic"}` : !answer ? "answer" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
         if (check === "ok") {
           // A hint must lead to the answer, not say it: none of its key words.
-          const leaks = !hint || likeness(hint, answer) >= 0.5 || readMentions(hint, { k: [...keywords, ...words(answer).filter((w) => w.length >= 4)] }).some((x) => !x.neg);
+          const leaks = !hint || FIRST_PART.test(hint) || likeness(hint, answer) >= 0.5 || readMentions(hint, { k: [...keywords, ...words(answer).filter((w) => w.length >= 4)] }).some((x) => !x.neg);
           keepPractice(pKey, { question, answer, keywords, hint: leaks ? null : hint, topicHint: topic ? `راجع ما يقوله الدرس عن «${topic}» في بطاقته على الخريطة، ثم أجب بكلماتك.` : null, topic: topic || lastUser, asked: [...asked, question].slice(-12), tries: 0, hints: 0, from: "ai", done: false });
           return { ...base, source: "ai", answer: `${question}\n${ANSWER_PROMPT}`, practice: { active: true } };
         }
@@ -328,8 +329,10 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
     if (intent === "hint" && practice && !practice.done) {
       practice.hints += 1;
       keepPractice(pKey, practice);
-      const steps = [practice.hint, practice.topicHint, practice.from === "ai" && practice.keywords?.length ? `الإجابة فيها كلمة تبدأ بحرف «${practice.keywords[0].trim()[0]}».` : null].filter(Boolean);
-      const text = steps[practice.hints - 1] || "استخدمت كل التلميحات. حاول مرة أخيرة، أو اكتب «ما الإجابة؟» لترى الإجابة المتوقعة.";
+      // Graded: the question's own hint, then where to look in the lesson; then
+      // the way of thinking explained again — never a letter or word of the answer.
+      const steps = [practice.hint, practice.topicHint].filter(Boolean);
+      const text = steps[practice.hints - 1] || `${practice.explain || "طريقة التفكير: نقرأ السؤال جيدًا، ونحدد ما يسأل عنه (مكان، أو نوع، أو سبب، أو فائدة)، ثم نبحث عنه في بطاقة الموضوع وعلى الخريطة."} حاول مرة أخيرة، أو اكتب «ما الإجابة؟» لترى الإجابة المتوقعة.`;
       // The first hint of a model question was written by the model with it.
       const byModel = practice.from === "ai" && practice.hints === 1 && Boolean(practice.hint);
       return { ...base, source: byModel ? "ai" : "prepared", ...(byModel ? {} : { fallbackReason: "local" }), answer: text, note: "", practice: { active: true } };
@@ -377,7 +380,7 @@ function modelMessages({ turns, lessonTitle, content, resourceId, ctx, message, 
   const earlierTopics = [...new Set(older.flatMap((t) => lessonContext(content, t).resources.map((r) => r.name)))].slice(0, 5);
   return [
     { role: "system", content: `${SYSTEM} أنت الآن في درس «${lessonTitle}»${focus ? `، والطالب يسأل عن «${focus.label}»` : ""}.` },
-    ...recent.map((t) => ({ role: t.role, content: t.text })),
+    ...recent.map((t) => ({ role: t.role, content: scrubText(t.text) })),
     {
       role: "user",
       content: JSON.stringify({
@@ -388,7 +391,7 @@ function modelMessages({ turns, lessonTitle, content, resourceId, ctx, message, 
         earlierTopics,
         previousAnswer: String(lastAnswer || "").slice(0, 300),
         ...Object.fromEntries(Object.entries(extra).filter(([k]) => k !== "task")),
-        question: message,
+        question: scrubText(message),
       }),
     },
   ];
@@ -402,14 +405,18 @@ function practiceCandidates(content, ctx) {
   const res = [...(content.resources || [])].sort((a, b) => first.has(b.id) - first.has(a.id));
   const out = [];
   for (const r of res) {
-    const places = (r.locations || []).map((l) => l.name).filter((n) => normalizeArabic(n) !== normalizeArabic(r.label));
+    // A place already in the resource's name («مشروع بنبان…» → «بنبان») would
+    // give the answer away in the question itself (V5.1.8 benchmark).
+    const inLabel = (n) => normalizeArabic(r.label).includes(normalizeArabic(n)) || normalizeArabic(n).includes(normalizeArabic(r.label));
+    const places = (r.locations || []).map((l) => l.name).filter((n) => !inLabel(n));
     if (places.length)
       out.push({
         question: `على الخريطة: اذكر مكانًا واحدًا في مصر تجد فيه «${r.label}».`,
         answer: places.join(" أو "),
         accept: places.flatMap((p) => [p, ...p.split(" ").filter((w) => normalizeArabic(w).replace(/^ال/, "").length >= 4 && !/^(منجم|محطة|مشروع|واحة|بحيرة|مدينة|حقل|جبل|خليج|محافظة|الواحات)$/.test(w))]),
         hint: `ابحث في مفتاح الخريطة عن رمز «${r.label}»، ثم اقرأ الاسم المكتوب بجواره على الخريطة.`,
-        topicHint: `اقرأ بطاقة «${r.label}» في الدرس؛ فيها اسم المكان.`,
+        topicHint: `اقرأ بطاقة «${r.label}» في الدرس، ثم انظر إلى الخريطة: في أي جزء من مصر يظهر رمزه؟`,
+        explain: "طريقة التفكير: نحدد رمز المورد في مفتاح الخريطة، ثم نبحث عن الرمز نفسه على الخريطة، ونقرأ الاسم المكتوب بجواره.",
         topic: r.label,
       });
     if (r.kind === "renewable" || r.kind === "nonrenewable")
@@ -419,13 +426,14 @@ function practiceCandidates(content, ctx) {
         renewable: r.kind === "renewable",
         hint: "تذكّر: الطاقة المتجددة لا تنفد مع الاستخدام، والطاقة غير المتجددة تنفد يومًا ما.",
         topicHint: `فكّر: هل يمكن أن ينفد «${r.label}» إذا استخدمناه كثيرًا؟`,
+        explain: "طريقة التفكير: نسأل هل يتجدد المصدر في الطبيعة باستمرار مثل الشمس والرياح والماء الجاري، أم يُستخرج من باطن الأرض بكمية محدودة.",
         topic: r.label,
       });
   }
   for (const c of content.concepts || []) {
     const keys = words(c.definition).filter((w) => w.length >= 4).slice(0, 4);
     if (keys.length >= 2)
-      out.push({ question: `ما معنى «${c.term}»؟ اكتبه بكلماتك.`, answer: c.definition, keywords: keys, hint: `فكّر في كلمة «${c.term}» نفسها: ماذا تعني كل كلمة فيها؟`, topicHint: "راجع جزء المفاهيم في الدرس.", topic: c.term });
+      out.push({ question: `ما معنى «${c.term}»؟ اكتبه بكلماتك.`, answer: c.definition, keywords: keys, hint: `فكّر في كلمة «${c.term}» نفسها: ماذا تعني كل كلمة فيها؟`, topicHint: "راجع جزء المفاهيم في الدرس.", explain: "طريقة التفكير: نقسم المصطلح إلى كلماته، ونفهم معنى كل كلمة، ثم نجمع المعنى في جملة بكلماتنا.", topic: c.term });
   }
   return out;
 }

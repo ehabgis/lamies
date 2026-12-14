@@ -170,3 +170,7 @@ export function likeness(a, b) {
   for (const x of A) if (B.has(x)) both++;
   return both / (A.size + B.size - both);
 }
+
+// A hint that names the answer's first letter or first word («يبدأ بحرف…»،
+// «أولاهما…») gives it away.
+export const FIRST_PART = /يبدأ ب|تبدأ ب|أول حرف|الحرف الأول|أولاهما|أولها|آخره حرف|ينتهي بحرف|عدد حروف|من \d+ حروف/;

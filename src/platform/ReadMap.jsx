@@ -12,9 +12,10 @@ import "./read-map.css";
 
 // «اقرأ الخريطة معي» (2026-12-01): a card in the place of the resource card.
 // One stage at a time — لاحظ، حلّل، استنتج، طبّق — with one question each.
-// The server holds the reference answers, checks each answer and, with the
-// student's consent, asks the smart teacher (Cloudflare Workers AI) to word
-// the reply. The places shown and the directions come from the map data.
+// The server holds the reference answers and reads each answer for its
+// meaning (correct, incorrect, partially_correct, unclear); with the student's
+// consent it asks the smart teacher (Cloudflare Workers AI) only when its own
+// rules cannot judge the words, and for the wording of «ساعدني». The places shown and the directions come from the map data.
 
 /** Small folded map with the robot's head: the dock button's icon. */
 export function ReadMapIcon(props) {
@@ -161,7 +162,7 @@ export default function ReadMap({ lessonId, demo, onFocus, onClose }) {
       if (!body.help) {
         setTries((t) => [...t, body.answer]);
         if (r.verdict === "correct") play("correct");
-        else if (r.verdict === "wrong") play("wrong");
+        else if (r.verdict === "incorrect") play("wrong");
       }
     } catch (e) {
       if (isCurrent(request.generation)) setReply({ verdict: null, failed: true, message: "تعذّر الاتصال بالمعلم الذكي الآن.", note: e.message });
@@ -282,7 +283,7 @@ export default function ReadMap({ lessonId, demo, onFocus, onClose }) {
               }}
             />
             {reply && (
-              <div className={`rm-feedback ${reply.failed ? "is-error" : correct ? "is-correct" : reply.help ? "is-hint" : reply.verdict === "partial" ? "is-partial" : "is-retry"}`} role="status">
+              <div className={`rm-feedback ${reply.failed ? "is-error" : correct ? "is-correct" : reply.help ? "is-hint" : reply.verdict === "partially_correct" ? "is-partial" : "is-retry"}`} role="status">
                 {reply.failed ? <WarningCircle weight="fill" /> : correct ? <CheckCircle weight="fill" /> : <Lightbulb weight="fill" />}
                 <p>
                   {reply.message}

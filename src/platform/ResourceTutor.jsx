@@ -67,10 +67,12 @@ export default function ResourceTutor({ lessonId, demo, resource, onClose }) {
       if (!isCurrent(request.generation)) return;
       if (r.canAsk !== undefined) setCanAsk(r.canAsk);
       if (r.consent !== undefined) setConsent(r.consent);
+      // A practice answer marked here, or a request that bends the rules, is
+      // answered here by design: no note about the online teacher.
       const note =
-        r.source === "ai"
+        r.source === "ai" || ["local", "rules"].includes(r.fallbackReason)
           ? ""
-          : r.aiError
+          : r.aiError || r.note
             ? r.note
             : r.limited
               ? r.note || "وصل المعلم الذكي إلى حد الاستخدام الآن؛ هذه معلومات من الدرس."

@@ -66,7 +66,7 @@ test("Cloudflare tutor is staff-only by default and answers from reviewed, publi
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({ lessonId: "lesson-1", message: "اشرح الحديد", consent: true, ...overrides }),
     });
-    assert.deepEqual(await status(admin), { configured: true, available: true, provider: "cloudflare" });
+    assert.deepEqual(await status(admin), { configured: true, available: true, provider: "cloudflare", chat: { provider: "cloudflare", model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" } });
     assert.equal((await status(pupil)).available, false);
     assert.equal((await status({})).available, false);
     assert.equal((await ask(pupil)).status, 403);

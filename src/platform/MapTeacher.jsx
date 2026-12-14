@@ -134,7 +134,7 @@ export default function MapTeacher({ name, lessonId, lessonTitle, demo, reviewRe
       if (!isCurrent(request.generation)) return;
       if (r.canAsk !== undefined) setCanAsk(r.canAsk);
       if (r.consent !== undefined) setConsent(r.consent);
-      keep([...mine, { role: "assistant", text: r.answer, note: r.note || (r.source === "prepared" ? (r.canAsk ? "إجابة من نص الدرس. علّم على الموافقة تحت عشان يجاوبك المعلم المتصل." : "إجابة من نص الدرس؛ المعلم المتصل غير مفعّل هنا.") : "") }]);
+      keep([...mine, { role: "assistant", text: r.answer, note: r.note || (r.source === "prepared" && !["local", "rules"].includes(r.fallbackReason) ? (r.canAsk ? "إجابة من نص الدرس. علّم على الموافقة تحت عشان يجاوبك المعلم المتصل." : "إجابة من نص الدرس؛ المعلم المتصل غير مفعّل هنا.") : "") }]);
     } catch (e) {
       keep([...mine, { role: "assistant", text: "معلش، مقدرتش أوصل للمعلم الذكي دلوقتي. راجع بطاقة المورد على الخريطة، وجرّب تسأل تاني بعد شوية.", note: e.message }]);
     } finally {

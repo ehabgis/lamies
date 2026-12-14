@@ -154,7 +154,7 @@ export function checkTraceMap(lessonId, body = {}) {
       ? "رسم رائع! رسمك قريب من مسار النيل الحقيقي."
       : coverage < 0.7 && precision >= 0.7
         ? "بداية جيدة! أكمل الرسم على طول النهر من الجنوب حتى الدلتا وفرعيها."
-        : "حاول أن يبقى خطك قريبًا من مسار النهر. قارن رسمك بالنموذج الأزرق.";
+        : "حاول أن يبقى خطك قريبًا من مسار النهر. قارن رسمك بالنموذج الأخضر.";
     return { passed, coverage: Math.round(coverage * 100), precision: Math.round(precision * 100), feedback };
   }
   if (body.step === "label") {

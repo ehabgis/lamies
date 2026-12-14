@@ -24,7 +24,10 @@ export function createAiProvider({
    * Its signal carries the time limit and stops the call if the browser leaves;
    * its finish() gets the token usage the provider reports.
    */
-  async function chat(messages, { maxTokens = 400, ticket } = {}) {
+  // json: a JSON schema (V5.1.7). Cloudflare is asked for that structure
+  // (response_format, as tutorProvider.mjs does); the text comes back as is —
+  // not cleaned like a child's card — for the caller to check before use.
+  async function chat(messages, { maxTokens = 400, ticket, json = null } = {}) {
     if (!ticket) throw Error("no AI ticket");
     let usage = null;
     try {
@@ -34,15 +37,16 @@ export function createAiProvider({
           method: "POST",
           signal: ticket.signal,
           headers: { Authorization: `Bearer ${cfToken}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: 0.3 }),
+          body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: 0.3, ...(json ? { response_format: { type: "json_schema", json_schema: json } } : {}) }),
         });
         if (!r.ok) throw Error(`cloudflare ${r.status}`);
         const data = await r.json();
         usage = usageOf(data?.result?.usage);
-        const text = typeof data?.result?.response === "string" ? data.result.response : "";
+        const raw = data?.result?.response;
+        const text = typeof raw === "string" ? raw : json && raw && typeof raw === "object" ? JSON.stringify(raw) : "";
         if (!data?.success && data?.success !== undefined) throw Error("cloudflare failed");
         await ticket.finish(usage);
-        return clean(text);
+        return json ? text.slice(0, 4000) : clean(text);
       }
       if (openaiKey) {
         const [system, ...rest] = messages;
@@ -62,7 +66,8 @@ export function createAiProvider({
         const data = await r.json();
         usage = data.usage ? { promptTokens: data.usage.input_tokens, completionTokens: data.usage.output_tokens } : null;
         await ticket.finish(usage);
-        return clean(data.output?.flatMap((o) => o.content || []).filter((c) => c.type === "output_text").map((c) => c.text).join("") || "");
+        const text = data.output?.flatMap((o) => o.content || []).filter((c) => c.type === "output_text").map((c) => c.text).join("") || "";
+        return json ? text.slice(0, 4000) : clean(text);
       }
       throw Error("no model configured");
     } catch (e) {

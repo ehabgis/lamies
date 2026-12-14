@@ -793,13 +793,13 @@ export function createApp({
         return guard.admit({ route, user, visitorTab: /^[a-z0-9-]{8,64}$/i.test(tab) ? tab : null, model: ai.model, inputChars: JSON.stringify(messages).length, maxTokens, clientSignal: clientGone.signal });
       };
       // «المعلم الذكي» for the whole lesson: a typed question, with or without a resource.
-      const askRoute = async (lessonTitle, content) => {
+      const askRoute = async (lessonId, lessonTitle, content) => {
         rate(`ask:${helpActor()}`, 30);
         const b = await body(req);
         if (typeof b.message !== "string" || !b.message.trim() || b.message.length > 500) fail(400, "اكتب سؤالك عن الدرس (حتى 500 حرف).");
         if (b.history !== undefined && (!Array.isArray(b.history) || JSON.stringify(b.history).length > 8000)) fail(400, "المحادثة طويلة");
         const consent = hasConsent();
-        const r = await lessonChat.ask({ content, lessonTitle, message: b.message.trim(), history: b.history, resourceId: b.resourceId, consent: b.consent === true && consent, aiAllowed: aiAllowed(user), admit: admitFor("ask") });
+        const r = await lessonChat.ask({ actor: helpActor(), lessonId, content, lessonTitle, message: b.message.trim(), history: b.history, resourceId: b.resourceId, consent: b.consent === true && consent, aiAllowed: aiAllowed(user), admit: admitFor("ask") });
         return send({ ...r, consent });
       };
       // «اقرأ الخريطة معي»: GET the mission (no answers), POST one answer or «ساعدني».
@@ -817,7 +817,7 @@ export function createApp({
         if (b.help !== true && (typeof b.answer !== "string" || !b.answer.trim() || b.answer.length > 300)) fail(400, "اكتب إجابتك (حتى 300 حرف).");
         if (b.previous !== undefined && (!Array.isArray(b.previous) || JSON.stringify(b.previous).length > 2000)) fail(400, "المحاولات طويلة");
         const consent = hasConsent();
-        const r = await mapReading.reply({ lessonId, stage, answer: b.answer, previous: b.previous || [], help: b.help === true, consent: b.consent === true && consent, aiAllowed: aiAllowed(user), admit: admitFor("ask") });
+        const r = await mapReading.reply({ actor: helpActor(), lessonId, stage, answer: b.answer, previous: b.previous || [], help: b.help === true, consent: b.consent === true && consent, aiAllowed: aiAllowed(user), admit: admitFor("ask") });
         if (r.error) fail(r.error, r.message);
         return send({ ...r, consent });
       };
@@ -862,7 +862,7 @@ export function createApp({
         if (demoMatch[2] === "map-read") return await mapReadRoute(demoMatch[1]);
         if (method === "POST" && demoMatch[2] === "ask") {
           const lesson = demoLesson(demoMatch[1]);
-          return await askRoute(lesson.title, fullContent(demoMatch[1]));
+          return await askRoute(`demo:${demoMatch[1]}`, lesson.title, fullContent(demoMatch[1]));
         }
         if (method === "POST" && ["help", "apply"].includes(demoMatch[2])) {
           rate(`demo:${req.socket.remoteAddress}`, 90);
@@ -898,6 +898,9 @@ export function createApp({
           configured: tutor.configured,
           available: tutor.configured && tutor.canUse(user),
           provider: tutor.name,
+          // The model behind «المعلم الذكي» and «اقرأ الخريطة معي» (aiProvider.mjs):
+          // a name, never a key or an account id.
+          chat: { provider: ai.name, model: ai.available ? ai.model : null },
         });
       if (path === "/api/auth/register" && method === "POST") {
         rate(`auth:${req.socket.remoteAddress}`);
@@ -1451,7 +1454,7 @@ export function createApp({
           });
         }
         if (method === "POST" && ["help", "apply"].includes(lm[2])) return await supportRoute(lm[2], n.id, lesson.content);
-        if (method === "POST" && lm[2] === "ask") return await askRoute(lesson.title, lesson.content);
+        if (method === "POST" && lm[2] === "ask") return await askRoute(n.id, lesson.title, lesson.content);
         if (lm[2] === "map-read") return await mapReadRoute(n.id);
         if (method === "POST" && lm[2] === "complete") {
           if (!qs.length) fail(400, "الدرس لا يحتوي على تقييم معتمد");

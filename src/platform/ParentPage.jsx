@@ -284,7 +284,7 @@ function AddChild({ canGoBack, onBack, onLinked }) {
         <p>اربط حساب طفلك لبدء متابعة تقدمه</p>
         <div className="pr-howto">
           <b>من حساب الطالب:</b>
-          <span>افتح «إنجازاتي» ثم اختر «اعرض كود الربط»</span>
+          <span>اضغط على زر «ربط ولي الأمر» أعلى الشاشة لعرض رمز الربط، ثم أدخل الرمز هنا.</span>
         </div>
         <label className="pr-form">
           رمز ربط الطالب

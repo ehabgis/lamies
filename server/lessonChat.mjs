@@ -270,7 +270,9 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
         // Why a model question was not used (a code only, never its text).
         const check = !r.text ? null : !p ? "parse" : !question || !answer ? "fields" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
         if (check === "ok") {
-          keepPractice(pKey, { question, answer, keywords, hint: hint && likeness(hint, answer) < 0.5 ? hint : null, topic: topic || lastUser, asked: [...asked, question].slice(-12), tries: 0, hints: 0, from: "ai", done: false });
+          // A hint must lead to the answer, not say it: none of its key words.
+          const leaks = !hint || likeness(hint, answer) >= 0.5 || readMentions(hint, { k: [...keywords, ...words(answer).filter((w) => w.length >= 4)] }).some((x) => !x.neg);
+          keepPractice(pKey, { question, answer, keywords, hint: leaks ? null : hint, topicHint: topic ? `راجع ما يقوله الدرس عن «${topic}» في بطاقته على الخريطة، ثم أجب بكلماتك.` : null, topic: topic || lastUser, asked: [...asked, question].slice(-12), tries: 0, hints: 0, from: "ai", done: false });
           return { ...base, source: "ai", answer: `${question}\n${ANSWER_PROMPT}`, practice: { active: true } };
         }
         const q = preparedPractice(content, ctx, asked);

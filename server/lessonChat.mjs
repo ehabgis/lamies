@@ -145,7 +145,9 @@ function parseJson(raw) {
   const at = t.indexOf("{"), end = t.lastIndexOf("}");
   if (at < 0 || end <= at) return null;
   try {
-    const v = JSON.parse(t.slice(at, end + 1));
+    let v = JSON.parse(t.slice(at, end + 1));
+    // Llama sometimes answers in the schema's own shape: { properties: {...} }.
+    if (v && typeof v === "object" && v.properties && typeof v.properties === "object" && !v.question && !v.verdict) v = v.properties;
     return v && typeof v === "object" && !Array.isArray(v) ? v : null;
   } catch {
     return null;
@@ -263,13 +265,17 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
         const question = arabic(p?.question, 300);
         const answer = arabic(p?.answer, 300);
         const hint = arabic(p?.hint, 300);
-        const keywords = Array.isArray(p?.keywords) ? p.keywords.map((k) => arabic(k, 40)).filter(Boolean).slice(0, 3) : [];
-        if (question && answer && !asked.some((a) => likeness(a, question) >= 0.6) && likeness(question, answer) < 0.8 && !normalizeArabic(question).includes(normalizeArabic(answer))) {
+        const kw = Array.isArray(p?.keywords) ? p.keywords : typeof p?.keywords === "string" ? p.keywords.split(/[،,]/) : [];
+        const keywords = kw.map((k) => arabic(k, 40)).filter(Boolean).slice(0, 3);
+        // Why a model question was not used (a code only, never its text).
+        const check = !r.text ? null : !p ? "parse" : !question || !answer ? "fields" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
+        if (check === "ok") {
           keepPractice(pKey, { question, answer, keywords, hint: hint && likeness(hint, answer) < 0.5 ? hint : null, topic: topic || lastUser, asked: [...asked, question].slice(-12), tries: 0, hints: 0, from: "ai", done: false });
           return { ...base, source: "ai", answer: `${question}\n${ANSWER_PROMPT}`, practice: { active: true } };
         }
         const q = preparedPractice(content, ctx, asked);
-        return practiceReply(q, r.fail || "invalid", r.note);
+        const out = practiceReply(q, r.fail || "invalid", r.note);
+        return check ? { ...out, check } : out;
       }
       return practiceReply(preparedPractice(content, ctx, asked), off);
 

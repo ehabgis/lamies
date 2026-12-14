@@ -149,6 +149,9 @@ function parseJson(raw) {
     let v = JSON.parse(t.slice(at, end + 1));
     // Llama sometimes answers in the schema's own shape: { properties: {...} }.
     if (v && typeof v === "object" && v.properties && typeof v.properties === "object" && !v.question && !v.verdict) v = v.properties;
+    // …or wrapped in one key: { practice: {...} }.
+    const keys = v && typeof v === "object" ? Object.keys(v) : [];
+    if (keys.length === 1 && v[keys[0]] && typeof v[keys[0]] === "object" && !Array.isArray(v[keys[0]])) v = v[keys[0]];
     return v && typeof v === "object" && !Array.isArray(v) ? v : null;
   } catch {
     return null;
@@ -263,13 +266,16 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
           messages: modelMessages({ turns, lessonTitle, content, resourceId, ctx, message, intent, lastAnswer, earlier: userTurns, extra: { askedBefore: asked, task: "اكتب سؤالًا تدريبيًا واحدًا قصيرًا عن الموضوع الحالي من approvedLesson، مختلفًا عن askedBefore، وإجابته في approvedLesson. أعد JSON فقط: question (السؤال فقط)، answer (الإجابة المتوقعة)، keywords (كلمة إلى ثلاث كلمات أساسية في الإجابة)، hint (تلميح لا يكشف الإجابة)." } }),
         });
         const p = r.text ? parseJson(r.text) : null;
-        const question = arabic(p?.question, 300);
-        const answer = arabic(p?.answer, 400);
+        // Other key names, and a list for an answer («أنواع…»): read them too.
+        const pick = (...ks) => ks.map((k) => p?.[k]).find((v) => v != null);
+        const flat = (v) => (Array.isArray(v) ? v.join("، ") : v);
+        const question = arabic(flat(pick("question", "السؤال", "q")), 300);
+        const answer = arabic(String(flat(pick("answer", "correct_answer", "expected_answer", "الإجابة", "الاجابة", "a")) || "").slice(0, 400), 400);
         const hint = arabic(p?.hint, 300);
         const kw = Array.isArray(p?.keywords) ? p.keywords : typeof p?.keywords === "string" ? p.keywords.split(/[،,]/) : [];
         const keywords = kw.map((k) => arabic(k, 40)).filter(Boolean).slice(0, 3);
         // Why a model question was not used (a code only, never its text).
-        const check = !r.text ? null : !p ? "parse" : !question || !answer ? "fields" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
+        const check = !r.text ? null : !p ? "parse" : !question ? "question" : !answer ? "answer" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
         if (check === "ok") {
           // A hint must lead to the answer, not say it: none of its key words.
           const leaks = !hint || likeness(hint, answer) >= 0.5 || readMentions(hint, { k: [...keywords, ...words(answer).filter((w) => w.length >= 4)] }).some((x) => !x.neg);

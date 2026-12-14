@@ -277,8 +277,16 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
         const hint = arabic(p?.hint, 300);
         const kw = Array.isArray(p?.keywords) ? p.keywords : typeof p?.keywords === "string" ? p.keywords.split(/[،,]/) : [];
         const keywords = kw.map((k) => arabic(k, 40)).filter(Boolean).slice(0, 3);
+        // V5.1.8: the expected answer must come from the lesson, not only be
+        // valid JSON — at least one of its words is in the approved content.
+        const lessonWords = new Set(words(JSON.stringify([ctx, { ...content, sources: (content.sources || []).filter((x) => x.approved === true) }])));
+        const key = keywords.length ? keywords.flatMap(words) : words(answer);
+        // «سطوع» is in «لسطوع»: a short prefix (ل، ب، ك، و، ف) is not a different word.
+        const inLesson = (w) => w !== "مصر" && (lessonWords.has(w) || [...lessonWords].some((t) => t.length - w.length <= 2 && t.endsWith(w) && /^[لبكوف]+$/.test(t.slice(0, t.length - w.length))));
+        // A direction is read from the map (the places' positions), not the text.
+        const fromLesson = key.some((w) => inLesson(w) || /^(شمال|جنوب|شرق|غرب|وسط)/.test(w));
         // Why a model question was not used (a code only, never its text).
-        const check = !r.text ? null : !p ? "parse" : !question ? `question:${qRaw == null ? "none" : Array.isArray(qRaw) ? "list" : typeof qRaw === "object" ? "object" : !String(qVal || "").trim() ? "empty" : String(qVal || "").length > 400 ? "long" : /[؀-ۿ]/.test(String(qVal)) ? "reward" : "notarabic"}` : !answer ? "answer" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
+        const check = !r.text ? null : !p ? "parse" : !question ? `question:${qRaw == null ? "none" : Array.isArray(qRaw) ? "list" : typeof qRaw === "object" ? "object" : !String(qVal || "").trim() ? "empty" : String(qVal || "").length > 400 ? "long" : /[؀-ۿ]/.test(String(qVal)) ? "reward" : "notarabic"}` : !answer ? "answer" : !fromLesson ? "ungrounded" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
         if (check === "ok") {
           // A hint must lead to the answer, not say it: none of its key words.
           const leaks = !hint || FIRST_PART.test(hint) || likeness(hint, answer) >= 0.5 || readMentions(hint, { k: [...keywords, ...words(answer).filter((w) => w.length >= 4)] }).some((x) => !x.neg);

@@ -31,7 +31,7 @@ function fakeCloudflare({ fail = false } = {}) {
       response = last.intent.endsWith("question")
         ? [
             { question: "سؤال تدريبي: في أي جهة من مصر يقع هذا المورد على الخريطة؟", answer: "في الجنوب", keywords: ["الجنوب"], hint: "ابحث عن الرمز في مفتاح الخريطة." },
-            { question: "سؤال تدريبي: لماذا تهتم مصر باستغلال هذا المورد؟ اذكر فائدة واحدة.", answer: "لتوفير احتياجات السكان", keywords: ["السكان"], hint: "فكّر في فائدته للناس." },
+            { question: "سؤال تدريبي: لماذا تهتم مصر باستغلال هذا المورد؟ اذكر فائدة واحدة.", answer: "يوفر المياه والطاقة للناس", keywords: ["المياه", "الطاقة"], hint: "فكّر في فائدته للناس." },
           ][last.askedBefore?.length ? 1 : 0]
         : { verdict: "partially_correct", message: "جزء من إجابتك صحيح. أكمل." };
     }
@@ -449,4 +449,20 @@ test("V5.1.8: model feedback on a wrong practice answer does not explain the exp
   assert.ok(!/متجدد|نظيف/.test(a.answer), a.answer);
   const b = await chat.ask({ ...base, message: "عشان بتطلع في الصحرا", history: hist });
   assert.match(b.answer, /يميز هذا المصدر/);
+});
+
+test("V5.1.8: a model practice question whose expected answer is not in the lesson is not used", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [
+    { question: "ما أطول نهر في قارة آسيا؟", answer: "نهر اليانغتسي", keywords: ["اليانغتسي"], hint: "فكّر في الصين." },
+    { question: "في أي جهة من مصر تقع منطقة أبو طرطور؟", answer: "في الغرب", keywords: ["الغرب"], hint: "انظر إلى الصحراء على الخريطة." },
+  ];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => JSON.stringify(replies.shift()) } });
+  const ask = (actor, message) => chat.ask({ actor, lessonId: "lesson-1", content, lessonTitle: "t", message, history: [], consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  const a = await ask("g1", "اسألني سؤالًا عن الفوسفات");
+  assert.equal(a.source, "prepared");
+  assert.equal(a.check, "ungrounded");
+  assert.doesNotMatch(a.answer, /اليانغتسي|آسيا/);
+  const b = await ask("g2", "اسألني سؤالًا عن الفوسفات");
+  assert.equal(b.source, "ai", "a direction read from the map is lesson content");
 });

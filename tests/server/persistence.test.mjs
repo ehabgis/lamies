@@ -421,3 +421,38 @@ for (const [kind, extra, allowed] of [
     }
   });
 }
+
+test("V5.1.8 turso: the AI usage counts reach the database (the gate gets the store once it is ready)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "lamis-turso-usage-"));
+  const fake = fakeLibsql({ path: join(dir, "remote.sqlite") });
+  const init = await openStore(storeConfig(TURSO_ENV), { createClient: fake.createClient, log: quiet });
+  await migrate(init, { initialize: true });
+  await init.close();
+  const account = "b".repeat(32);
+  const app = createApp({
+    env: TURSO_ENV,
+    storeDeps: { createClient: fake.createClient, log: quiet },
+    dbPath: join(dir, "must-not-exist.sqlite"),
+    uploadDir: join(dir, "up"),
+    recoveryLog: quiet,
+    aiLog: quiet,
+    aiProvider: "cloudflare",
+    aiStudentEnabled: true,
+    aiVisitorEnabled: true,
+    cloudflareAccountId: account,
+    cloudflareToken: "test-token",
+    fetchImpl: async () => new Response(JSON.stringify({ success: true, result: { response: "الحديد يدخل في صناعة الصلب.", usage: { prompt_tokens: 500, completion_tokens: 40 } } }), { status: 200 }),
+  });
+  const { raw, stop } = await serve(app);
+  try {
+    const H = { "Content-Type": "application/json", "x-help-session": "tab-usage-test-1" };
+    assert.equal((await raw("/api/ai/consent", { method: "POST", headers: H, body: JSON.stringify({ consent: true }) })).status, 200);
+    const r = await (await raw("/api/demo/lessons/lesson-1/ask", { method: "POST", headers: H, body: JSON.stringify({ message: "ما فائدة الحديد؟", history: [], consent: true }) })).json();
+    assert.equal(r.source, "ai");
+    const rows = fake.raw.prepare("SELECT scope, requests FROM ai_usage ORDER BY scope").all().map((x) => ({ ...x }));
+    assert.deepEqual(rows, [{ scope: "global", requests: 1 }, { scope: "visitors", requests: 1 }]);
+  } finally {
+    await stop();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

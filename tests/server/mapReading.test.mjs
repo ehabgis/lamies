@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp } from "../../server/index.mjs";
-import { checkReading, createMapReading, missionPublic, missionsData, sideOfNile, nileFlow, kmToSea } from "../../server/mapReading.mjs";
+import { checkReading, createMapReading, missionPublic, missionsData, sideOfNile, nileFlow, kmToSea, verdictVersion, RULES_VERSION, assess } from "../../server/mapReading.mjs";
 import { likeness, normalizeArabic } from "../../server/arabicMeaning.mjs";
 
 const ticketGate = () => ({ ok: true, ticket: { signal: undefined, finish() {} } });
@@ -296,4 +296,52 @@ test("the map-read routes: the visitor's demo and a bad stage", async () => {
     app.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("V5.1.8: a kept verdict is not reused once the stage's content, the rules or the model change", async () => {
+  let n = 0;
+  const ai = { available: true, model: "m1", chat: async () => (n++, '{"verdict":"incorrect","confidence":0.9,"message":"محاولة جيدة! انظر إلى الخريطة مرة أخرى."}') };
+  const mr = createMapReading({ ai });
+  const ask = (actor) => mr.reply({ actor, lessonId: "lesson-1", stage: 1, answer: "ناحية السودان", consent: true, admit: ticketGate });
+  await ask("a");
+  await ask("b");
+  assert.equal(n, 1, "same content: one call");
+  const s = missionsData()["lesson-1"].stages[1];
+  const before = s.reference;
+  s.reference = `${before} (مراجعة)`;
+  try {
+    await ask("c");
+    assert.equal(n, 2, "the reference changed: judged again");
+  } finally {
+    s.reference = before;
+  }
+  ai.model = "m2";
+  await ask("d");
+  assert.equal(n, 3, "another model: judged again");
+  assert.notEqual(verdictVersion(s, "m1"), verdictVersion({ ...s, accept: [...s.accept, "x"] }, "m1"));
+  assert.match(RULES_VERSION, /5\.1\.8/);
+});
+
+test("V5.1.8: right words with the wrong meaning are not marked correct", async () => {
+  const m = missionsData();
+  const v = (l, i, a) => assess(m[l].stages[i], a);
+  // The change reversed: fresh → salt.
+  assert.equal(v("lesson-3", 2, "لأنها تحول المياه العذبة إلى مالحة").verdict, "incorrect");
+  assert.equal(v("lesson-3", 3, "تحول المياه الصالحة إلى مالحة").verdict, "incorrect");
+  assert.equal(v("lesson-3", 2, "لتحويل مياه البحر المالحة إلى مياه صالحة للشرب").verdict, "correct");
+  // The relation reversed: Egypt north of the sea.
+  assert.equal(v("lesson-2", 1, "مصر شمال البحر").verdict, "incorrect");
+  assert.equal(v("lesson-2", 1, "البحر شمال مصر").verdict, "correct");
+  // The count right, the names wrong.
+  const n = v("lesson-2", 0, "فرعين هما أسوان والقاهرة");
+  assert.deepEqual([n.verdict, n.why], ["partially_correct", "wrong_names"]);
+  assert.equal(v("lesson-2", 0, "فرعين هما دمياط ورشيد").verdict, "correct");
+  assert.equal(v("lesson-2", 0, "يتفرع إلى فرعين شمال القاهرة").verdict, "correct");
+  // «البحر» alone repeats the question: not a part answer; the model reads it.
+  const sea = v("lesson-3", 2, "لأن البحر جميل");
+  assert.deepEqual([sea.verdict, sea.ask], ["unclear", true]);
+  assert.equal(v("lesson-3", 2, "لأن مياه البحر مالحة").verdict, "partially_correct");
+  const mr = createMapReading({ ai: null });
+  const r = await mr.reply({ actor: "w", lessonId: "lesson-2", stage: 0, answer: "فرعين هما أسوان والقاهرة" });
+  assert.match(r.message, /راجع أسماءها/);
 });

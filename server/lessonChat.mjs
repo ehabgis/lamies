@@ -324,7 +324,8 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
       });
       const p = r.text ? parseJson(r.text) : null;
       const verdict = ["correct", "partially_correct", "incorrect", "unclear"].includes(p?.verdict) ? p.verdict : null;
-      const msg = arabic(p?.message, 400);
+      // A leading «:» or dash from the model is not part of the feedback.
+      const msg = arabic(p?.message, 400)?.replace(/^[\s:：،,.\-–—]+/, "");
       if (verdict && msg && (verdict === "correct" || likeness(msg, practice.answer) < 0.5)) {
         if (verdict === "correct") practice.done = true;
         keepPractice(pKey, practice);
@@ -333,7 +334,9 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
         // shown; the prepared feedback is (V5.1.8 live sample).
         if (verdict !== "correct" && feedbackReveals(msg, practice, message))
           return { ...base, source: "ai", feedback: "prepared", answer: verdict === "unclear" ? "لم أفهم إجابتك تمامًا. اكتبها بكلمات أوضح، أو اكتب «ساعدني»." : markText(verdict, practice), verdict, practice: { active: true } };
-        return { ...base, source: "ai", answer: verdict === "correct" ? msg : `${msg} ${verdict === "unclear" ? "" : "حاول مرة أخرى، أو اكتب «ساعدني»."}`.trim(), verdict, practice: { active: !practice.done } };
+        // The invitation to try again is added once: not if the model wrote one.
+        const invite = verdict === "unclear" || /ساعدني/.test(msg) ? "" : "حاول مرة أخرى، أو اكتب «ساعدني».";
+        return { ...base, source: "ai", answer: verdict === "correct" ? msg : `${msg} ${invite}`.trim(), verdict, practice: { active: !practice.done } };
       }
       keepPractice(pKey, practice);
       return fallback(r.fail || "invalid", { answer: `لم أستطع التأكد من إجابتك الآن. ${practice.hint ? `تلميح: ${practice.hint}` : ""} يمكنك أن تكتب «ما الإجابة؟» لترى الإجابة المتوقعة.`.replace(/\s+/g, " "), note: noteFor(r.fail || "invalid", r.note), practice: { active: true } });

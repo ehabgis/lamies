@@ -482,3 +482,13 @@ test("V5.1.8: model feedback is shown without a leading colon and asks to try ag
   assert.equal((r.answer.match(/ساعدني/g) || []).length, 1);
   assert.doesNotMatch(r.answer, /متجدد|نظيف/);
 });
+
+test("V5.1.8: a model practice question with an English word in it is not shown", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [{ question: "Why هي الطاقة الشمسية مصدر طاقة نظيف؟", answer: "لأنها لا تنتج ملوثات", keywords: ["ملوثات"], hint: "فكّر في الهواء." }];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => JSON.stringify(replies.shift()) } });
+  const r = await chat.ask({ actor: "lt", lessonId: "lesson-1", content, lessonTitle: "t", message: "اسألني سؤالًا عن الطاقة الشمسية", history: [], consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  assert.equal(r.source, "prepared");
+  assert.equal(r.check, "question:latin");
+  assert.doesNotMatch(r.answer, /[A-Za-z]{2,}/);
+});

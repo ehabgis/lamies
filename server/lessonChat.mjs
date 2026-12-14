@@ -269,13 +269,15 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
         // Other key names, and a list for an answer («أنواع…»): read them too.
         const pick = (...ks) => ks.map((k) => p?.[k]).find((v) => v != null);
         const flat = (v) => (Array.isArray(v) ? v.join("، ") : v);
-        const question = arabic(flat(pick("question", "السؤال", "q")), 300);
+        const qRaw = pick("question", "السؤال", "q", "questions", "practice_question");
+        const qVal = Array.isArray(qRaw) ? qRaw[0] : qRaw && typeof qRaw === "object" ? qRaw.text || qRaw.question : qRaw;
+        const question = arabic(flat(qVal), 400);
         const answer = arabic(String(flat(pick("answer", "correct_answer", "expected_answer", "الإجابة", "الاجابة", "a")) || "").slice(0, 400), 400);
         const hint = arabic(p?.hint, 300);
         const kw = Array.isArray(p?.keywords) ? p.keywords : typeof p?.keywords === "string" ? p.keywords.split(/[،,]/) : [];
         const keywords = kw.map((k) => arabic(k, 40)).filter(Boolean).slice(0, 3);
         // Why a model question was not used (a code only, never its text).
-        const check = !r.text ? null : !p ? "parse" : !question ? "question" : !answer ? "answer" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
+        const check = !r.text ? null : !p ? "parse" : !question ? `question:${qRaw == null ? "none" : Array.isArray(qRaw) ? "list" : typeof qRaw === "object" ? "object" : String(qVal || "").length > 400 ? "long" : /[؀-ۿ]/.test(String(qVal)) ? "reward" : "notarabic"}` : !answer ? "answer" : asked.some((a) => likeness(a, question) >= 0.6) ? "repeat" : likeness(question, answer) >= 0.8 || normalizeArabic(question).includes(normalizeArabic(answer)) ? "leak" : "ok";
         if (check === "ok") {
           // A hint must lead to the answer, not say it: none of its key words.
           const leaks = !hint || likeness(hint, answer) >= 0.5 || readMentions(hint, { k: [...keywords, ...words(answer).filter((w) => w.length >= 4)] }).some((x) => !x.neg);

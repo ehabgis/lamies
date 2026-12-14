@@ -424,4 +424,8 @@ test("a model practice question with the answer as a list, another key name, or 
   assert.equal((await ask("l1", "اسألني سؤالًا")).source, "ai");
   assert.equal((await ask("l2", "اسألني سؤالًا")).source, "ai");
   assert.equal((await ask("l3", "اسألني سؤالًا")).check, "answer");
+  replies.push({ questions: ["ما فائدة طاقة الرياح؟"], answer: "إنتاج الكهرباء", keywords: ["الكهرباء"], hint: "فكّر في التوربينات." }, { question: { text: "أين تقع الواحات البحرية؟" }, answer: "في الصحراء الغربية", keywords: ["الغربية"], hint: "غرب النيل." }, { question: "Where is Aswan?", answer: "south", keywords: [], hint: "" });
+  assert.equal((await ask("l4", "اسألني سؤالًا")).source, "ai");
+  assert.equal((await ask("l5", "اسألني سؤالًا")).source, "ai");
+  assert.equal((await ask("l6", "اسألني سؤالًا")).check, "question:notarabic");
 });

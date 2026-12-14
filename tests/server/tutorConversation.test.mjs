@@ -31,7 +31,7 @@ function fakeCloudflare({ fail = false } = {}) {
       response = last.intent.endsWith("question")
         ? [
             { question: "سؤال تدريبي: في أي جهة من مصر يقع هذا المورد على الخريطة؟", answer: "في الجنوب", keywords: ["الجنوب"], hint: "ابحث عن الرمز في مفتاح الخريطة." },
-            { question: "سؤال تدريبي: لماذا تهتم مصر باستغلال هذا المورد؟ اذكر فائدة واحدة.", answer: "لتوفير احتياجات السكان", keywords: ["السكان"], hint: "فكّر في فائدته للناس." },
+            { question: "سؤال تدريبي: لماذا تهتم مصر باستغلال هذا المورد؟ اذكر فائدة واحدة.", answer: "يوفر المياه والطاقة للناس", keywords: ["المياه", "الطاقة"], hint: "فكّر في فائدته للناس." },
           ][last.askedBefore?.length ? 1 : 0]
         : { verdict: "partially_correct", message: "جزء من إجابتك صحيح. أكمل." };
     }
@@ -428,4 +428,41 @@ test("a model practice question with the answer as a list, another key name, or 
   assert.equal((await ask("l4", "اسألني سؤالًا")).source, "ai");
   assert.equal((await ask("l5", "اسألني سؤالًا")).source, "ai");
   assert.equal((await ask("l6", "اسألني سؤالًا")).check, "question:notarabic");
+});
+
+test("V5.1.8: model feedback on a wrong practice answer does not explain the expected answer", async () => {
+  const replies = [
+    { question: "ما هي مميزات الطاقة الشمسية؟", answer: "مصدر طاقة متجدد ونظيف", keywords: ["متجدد", "نظيف"], hint: "فكّر هل تنفد الشمس." },
+    { verdict: "incorrect", message: "حسناً. الطاقة الشمسية هي مصدر طاقة متجدد ونظيف، وليس فقط في الصحراء. جرب مرة أخرى." },
+    { verdict: "incorrect", message: "فكّر فيما يميز هذا المصدر عن البترول، وراجع بطاقته على الخريطة." },
+  ];
+  const ai = { available: true, model: "t", chat: async () => JSON.stringify(replies.shift()) };
+  const chat = createLessonChat({ ai });
+  const gate = async () => ({ ok: true, ticket: { finish() {} } });
+  const base = { actor: "u:fb", lessonId: "lesson-1", content: fullContent("lesson-1"), lessonTitle: "الدرس", consent: true, admit: gate };
+  const q = await chat.ask({ ...base, message: "اسألني سؤالًا عن الطاقة الشمسية" });
+  assert.equal(q.source, "ai");
+  const hist = [{ role: "user", text: "اسألني سؤالًا عن الطاقة الشمسية" }, { role: "assistant", text: q.answer }];
+  const a = await chat.ask({ ...base, message: "مش متأكد، يمكن في الصحراء", history: hist });
+  assert.equal(a.verdict, "incorrect");
+  assert.equal(a.feedback, "prepared");
+  assert.ok(!/متجدد|نظيف/.test(a.answer), a.answer);
+  const b = await chat.ask({ ...base, message: "عشان بتطلع في الصحرا", history: hist });
+  assert.match(b.answer, /يميز هذا المصدر/);
+});
+
+test("V5.1.8: a model practice question whose expected answer is not in the lesson is not used", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [
+    { question: "ما أطول نهر في قارة آسيا؟", answer: "نهر اليانغتسي", keywords: ["اليانغتسي"], hint: "فكّر في الصين." },
+    { question: "في أي جهة من مصر تقع منطقة أبو طرطور؟", answer: "في الغرب", keywords: ["الغرب"], hint: "انظر إلى الصحراء على الخريطة." },
+  ];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => JSON.stringify(replies.shift()) } });
+  const ask = (actor, message) => chat.ask({ actor, lessonId: "lesson-1", content, lessonTitle: "t", message, history: [], consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  const a = await ask("g1", "اسألني سؤالًا عن الفوسفات");
+  assert.equal(a.source, "prepared");
+  assert.equal(a.check, "ungrounded");
+  assert.doesNotMatch(a.answer, /اليانغتسي|آسيا/);
+  const b = await ask("g2", "اسألني سؤالًا عن الفوسفات");
+  assert.equal(b.source, "ai", "a direction read from the map is lesson content");
 });

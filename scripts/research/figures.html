@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>أشكال تقرير المعلم الذكي</title>
+<style>
+  @font-face { font-family: Cairo; src: url("../../node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: Cairo; src: url("../../node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff2") format("woff2"); font-weight: 700; }
+  body { margin: 0; background: #fff; font-family: Cairo, sans-serif; }
+  figure { margin: 0; padding: 16px; width: 1000px; background: #fff; }
+  svg text { font-family: Cairo, sans-serif; fill: #1b2a3a; }
+  .t { font-size: 17px; font-weight: 700; }
+  .s { font-size: 13.5px; }
+  .h { font-size: 20px; font-weight: 700; fill: #1f3a5f; }
+  .lbl { font-size: 12.5px; fill: #44546a; }
+</style>
+</head>
+<body>
+<!-- Figure 1: architecture -->
+<figure id="fig1">
+<svg width="968" height="600" viewBox="0 0 968 600" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b7f"/></marker></defs>
+  <text x="484" y="28" text-anchor="middle" class="h">المعمارية التقنية للمعلم الذكي (V5.1.8)</text>
+  <!-- browser -->
+  <rect x="712" y="60" width="236" height="200" rx="12" fill="#eef5ff" stroke="#6f9bd1"/>
+  <text x="830" y="88" text-anchor="middle" class="t">المتصفح (React + Leaflet)</text>
+  <text x="830" y="118" text-anchor="middle" class="s">الخريطة والدروس والأنشطة</text>
+  <text x="830" y="142" text-anchor="middle" class="s">لوحة «المعلم الذكي»</text>
+  <text x="830" y="166" text-anchor="middle" class="s">«اقرأ الخريطة معي»</text>
+  <text x="830" y="190" text-anchor="middle" class="s">المحادثة في sessionStorage فقط</text>
+  <text x="830" y="214" text-anchor="middle" class="s">آخر 8 أدوار تُرسل مع السؤال</text>
+  <text x="830" y="238" text-anchor="middle" class="s">تُمسح عند تسجيل الخروج</text>
+  <!-- server -->
+  <rect x="250" y="60" width="430" height="420" rx="12" fill="#f4f8f1" stroke="#7aa35a"/>
+  <text x="465" y="88" text-anchor="middle" class="t">خادم Node.js على Render (الخطة المجانية)</text>
+  <rect x="270" y="104" width="190" height="62" rx="8" fill="#fff" stroke="#9bbd80"/>
+  <text x="365" y="130" text-anchor="middle" class="s">فهم النية (قواعد)</text>
+  <text x="365" y="150" text-anchor="middle" class="lbl">tutorIntent.mjs — 17 نية</text>
+  <rect x="470" y="104" width="190" height="62" rx="8" fill="#fff" stroke="#9bbd80"/>
+  <text x="565" y="130" text-anchor="middle" class="s">الاسترجاع بالكلمات المفتاحية</text>
+  <text x="565" y="150" text-anchor="middle" class="lbl">lessonContext — مصادر معتمدة فقط</text>
+  <rect x="270" y="176" width="190" height="62" rx="8" fill="#fff" stroke="#9bbd80"/>
+  <text x="365" y="202" text-anchor="middle" class="s">التقييم بالقواعد أولًا</text>
+  <text x="365" y="222" text-anchor="middle" class="lbl">arabicMeaning + mapReading</text>
+  <rect x="470" y="176" width="190" height="62" rx="8" fill="#fff" stroke="#9bbd80"/>
+  <text x="565" y="202" text-anchor="middle" class="s">التلميحات المتدرجة</text>
+  <text x="565" y="222" text-anchor="middle" class="lbl">3 تلميحات ثم طريقة التفكير</text>
+  <rect x="270" y="248" width="190" height="62" rx="8" fill="#fff" stroke="#9bbd80"/>
+  <text x="365" y="274" text-anchor="middle" class="s">مرشّح البيانات الشخصية</text>
+  <text x="365" y="294" text-anchor="middle" class="lbl">privacy.mjs (V5.1.8)</text>
+  <rect x="470" y="248" width="190" height="62" rx="8" fill="#fff" stroke="#9bbd80"/>
+  <text x="565" y="274" text-anchor="middle" class="s">بوابة الاستخدام aiGuard</text>
+  <text x="565" y="294" text-anchor="middle" class="lbl">حدود يومية ودقيقة وتزامن</text>
+  <rect x="270" y="320" width="390" height="62" rx="8" fill="#fff" stroke="#9bbd80"/>
+  <text x="465" y="346" text-anchor="middle" class="s">التحقق من رد النموذج: JSON، العربية، لا مكافآت، لا كشف للإجابة</text>
+  <text x="465" y="366" text-anchor="middle" class="lbl">عند الرفض: رد مُعدّ من محتوى الدرس مع تسجيل سببه (fallbackReason)</text>
+  <rect x="270" y="392" width="390" height="70" rx="8" fill="#fff8e6" stroke="#d6a93a"/>
+  <text x="465" y="418" text-anchor="middle" class="s">ما لا يُرسل للنموذج: الاسم، البريد، كلمة المرور، المعرّف،</text>
+  <text x="465" y="440" text-anchor="middle" class="s">النتائج والتقدم — ولا تُمنح نقاط من نص النموذج</text>
+  <!-- cloudflare -->
+  <rect x="20" y="60" width="200" height="200" rx="12" fill="#fff3ea" stroke="#e08a3c"/>
+  <text x="120" y="88" text-anchor="middle" class="t">Cloudflare Workers AI</text>
+  <text x="120" y="118" text-anchor="middle" class="s">Llama 3.3 70B Instruct</text>
+  <text x="120" y="140" text-anchor="middle" class="s">FP8 Fast</text>
+  <text x="120" y="168" text-anchor="middle" class="lbl">REST، temperature 0.3</text>
+  <text x="120" y="190" text-anchor="middle" class="lbl">JSON schema للأحكام والأسئلة</text>
+  <text x="120" y="212" text-anchor="middle" class="lbl">الحصة المجانية: 10,000 neuron/يوم</text>
+  <!-- turso -->
+  <rect x="20" y="300" width="200" height="180" rx="12" fill="#f3eefc" stroke="#8a6cc9"/>
+  <text x="120" y="328" text-anchor="middle" class="t">Turso (libSQL) المجاني</text>
+  <text x="120" y="356" text-anchor="middle" class="s">الحسابات والتقدم والدروس</text>
+  <text x="120" y="380" text-anchor="middle" class="s">ai_usage: أعداد فقط</text>
+  <text x="120" y="404" text-anchor="middle" class="s">لا تُخزَّن المحادثات</text>
+  <text x="120" y="430" text-anchor="middle" class="lbl">الوسائط: تخزين خارجي</text>
+  <text x="120" y="450" text-anchor="middle" class="lbl">حسب إعداد الخادم</text>
+  <!-- arrows -->
+  <line x1="710" y1="150" x2="684" y2="150" stroke="#5b6b7f" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="684" y1="200" x2="710" y2="200" stroke="#5b6b7f" stroke-width="2" marker-end="url(#a)"/>
+  <text x="697" y="140" text-anchor="middle" class="lbl">سؤال</text>
+  <line x1="248" y1="150" x2="224" y2="150" stroke="#5b6b7f" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="224" y1="200" x2="248" y2="200" stroke="#5b6b7f" stroke-width="2" marker-end="url(#a)"/>
+  <text x="236" y="140" text-anchor="middle" class="lbl">سياق محدود</text>
+  <line x1="248" y1="390" x2="224" y2="390" stroke="#5b6b7f" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="224" y1="420" x2="248" y2="420" stroke="#5b6b7f" stroke-width="2" marker-end="url(#a)"/>
+  <text x="484" y="520" text-anchor="middle" class="lbl">الأسهم: اتجاه الطلب والرد. التصحيح والمكافآت والصلاحيات تبقى على الخادم.</text>
+  <text x="484" y="545" text-anchor="middle" class="lbl">المصدر: كود المستودع (server/*.mjs) في الإصدار V5.1.8.</text>
+</svg>
+</figure>
+
+<!-- Figure 2: data flow of one question -->
+<figure id="fig2">
+<svg width="968" height="640" viewBox="0 0 968 640" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b7f"/></marker></defs>
+  <text x="484" y="28" text-anchor="middle" class="h">مسار سؤال الطالب داخل المعلم الذكي</text>
+  <g>
+    <rect x="334" y="48" width="300" height="46" rx="10" fill="#eef5ff" stroke="#6f9bd1"/><text x="484" y="77" text-anchor="middle" class="s">1) الطالب يكتب سؤالًا أو إجابة (مع آخر 8 أدوار)</text>
+    <rect x="334" y="114" width="300" height="46" rx="10" fill="#f4f8f1" stroke="#7aa35a"/><text x="484" y="143" text-anchor="middle" class="s">2) فهم النية بالقواعد (17 نية)</text>
+    <rect x="40" y="186" width="260" height="62" rx="10" fill="#fdecea" stroke="#c96a5d"/><text x="170" y="212" text-anchor="middle" class="s">طلب تجاوز أو مكافأة أو شكر</text><text x="170" y="234" text-anchor="middle" class="lbl">رد ثابت على الخادم — لا نموذج</text>
+    <rect x="334" y="186" width="300" height="62" rx="10" fill="#f4f8f1" stroke="#7aa35a"/><text x="484" y="212" text-anchor="middle" class="s">3) استرجاع أجزاء الدرس المعتمدة</text><text x="484" y="234" text-anchor="middle" class="lbl">موارد ×4، أماكن ×2، نص ×1، مفاهيم ×3، مصادر ×1</text>
+    <rect x="668" y="186" width="260" height="62" rx="10" fill="#f4f8f1" stroke="#7aa35a"/><text x="798" y="212" text-anchor="middle" class="s">إجابة تدريب: تصحيح محلي أولًا</text><text x="798" y="234" text-anchor="middle" class="lbl">النموذج فقط إن لم تحسم القواعد</text>
+    <rect x="334" y="270" width="300" height="62" rx="10" fill="#fff8e6" stroke="#d6a93a"/><text x="484" y="296" text-anchor="middle" class="s">4) موافقة الطالب + السماح بالنموذج؟</text><text x="484" y="318" text-anchor="middle" class="lbl">لا → رد مُعدّ من الدرس (not_enabled / no_consent)</text>
+    <rect x="334" y="354" width="300" height="62" rx="10" fill="#fff8e6" stroke="#d6a93a"/><text x="484" y="380" text-anchor="middle" class="s">5) حذف البيانات الشخصية من نص الطالب</text><text x="484" y="402" text-anchor="middle" class="lbl">بريد، هاتف، رقم قومي، اسم، عنوان، كلمة سر، رابط</text>
+    <rect x="334" y="438" width="300" height="62" rx="10" fill="#fff8e6" stroke="#d6a93a"/><text x="484" y="464" text-anchor="middle" class="s">6) بوابة الاستخدام (aiGuard)</text><text x="484" y="486" text-anchor="middle" class="lbl">رفض → رد مُعدّ (limit)</text>
+    <rect x="334" y="522" width="300" height="46" rx="10" fill="#fff3ea" stroke="#e08a3c"/><text x="484" y="551" text-anchor="middle" class="s">7) Cloudflare Workers AI (Llama 3.3 70B)</text>
+    <rect x="668" y="522" width="260" height="62" rx="10" fill="#f4f8f1" stroke="#7aa35a"/><text x="798" y="548" text-anchor="middle" class="s">8) فحص الرد ثم عرضه</text><text x="798" y="570" text-anchor="middle" class="lbl">مرفوض → رد مُعدّ (invalid / error)</text>
+  </g>
+  <g stroke="#5b6b7f" stroke-width="2" fill="none">
+    <line x1="484" y1="94" x2="484" y2="112" marker-end="url(#b)"/>
+    <line x1="484" y1="160" x2="484" y2="184" marker-end="url(#b)"/>
+    <path d="M334 137 H170 V184" marker-end="url(#b)"/>
+    <path d="M634 137 H798 V184" marker-end="url(#b)"/>
+    <line x1="484" y1="248" x2="484" y2="268" marker-end="url(#b)"/>
+    <path d="M798 248 V300 H636" marker-end="url(#b)"/>
+    <line x1="484" y1="332" x2="484" y2="352" marker-end="url(#b)"/>
+    <line x1="484" y1="416" x2="484" y2="436" marker-end="url(#b)"/>
+    <line x1="484" y1="500" x2="484" y2="520" marker-end="url(#b)"/>
+    <line x1="634" y1="545" x2="666" y2="545" marker-end="url(#b)"/>
+  </g>
+  <text x="484" y="612" text-anchor="middle" class="lbl">لا يُخزَّن نص السؤال ولا الرد على الخادم؛ تبقى في الذاكرة آخر 12 ردًا للطالب في الدرس (3 ساعات) لمنع التكرار فقط.</text>
+</svg>
+</figure>
+
+<!-- Figure 3: map-reading evaluation -->
+<figure id="fig3">
+<svg width="968" height="470" viewBox="0 0 968 470" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b7f"/></marker></defs>
+  <text x="484" y="28" text-anchor="middle" class="h">تقييم إجابة «اقرأ الخريطة معي»: القواعد أولًا ثم النموذج عند الحاجة</text>
+  <rect x="720" y="56" width="228" height="70" rx="10" fill="#eef5ff" stroke="#6f9bd1"/><text x="834" y="84" text-anchor="middle" class="s">إجابة الطالب</text><text x="834" y="106" text-anchor="middle" class="lbl">تطبيع عربي: همزات، تاء مربوطة، عامية</text>
+  <rect x="470" y="56" width="228" height="70" rx="10" fill="#f4f8f1" stroke="#7aa35a"/><text x="584" y="84" text-anchor="middle" class="s">قراءة المعاني</text><text x="584" y="106" text-anchor="middle" class="lbl">مفردات المرحلة + النفي + أماكن أخرى</text>
+  <rect x="220" y="56" width="228" height="70" rx="10" fill="#f4f8f1" stroke="#7aa35a"/><text x="334" y="84" text-anchor="middle" class="s">حكم القاعدة</text><text x="334" y="106" text-anchor="middle" class="lbl">صحيح / جزئي / خطأ / غير واضح</text>
+  <rect x="20" y="56" width="180" height="70" rx="10" fill="#f4f8f1" stroke="#7aa35a"/><text x="110" y="84" text-anchor="middle" class="s">حكم حاسم</text><text x="110" y="106" text-anchor="middle" class="lbl">يُعرض مباشرة</text>
+  <rect x="220" y="170" width="228" height="80" rx="10" fill="#fff8e6" stroke="#d6a93a"/><text x="334" y="198" text-anchor="middle" class="s">غير واضح (none) أو جزئي</text><text x="334" y="220" text-anchor="middle" class="s">في مرحلة مفتوحة</text><text x="334" y="240" text-anchor="middle" class="lbl">+ موافقة + حدود الاستخدام</text>
+  <rect x="470" y="170" width="228" height="80" rx="10" fill="#fff3ea" stroke="#e08a3c"/><text x="584" y="198" text-anchor="middle" class="s">النموذج (JSON)</text><text x="584" y="220" text-anchor="middle" class="lbl">مفتاح الذاكرة المؤقتة: الدرس|المرحلة|</text><text x="584" y="240" text-anchor="middle" class="lbl">إصدار التعريف والقواعد والنموذج|الكلمات</text>
+  <rect x="720" y="170" width="228" height="80" rx="10" fill="#fdecea" stroke="#c96a5d"/><text x="834" y="198" text-anchor="middle" class="s">سياسة الخادم</text><text x="834" y="220" text-anchor="middle" class="lbl">ثقة &lt; 0.6 → غير واضح؛ صحيح في مرحلة مغلقة</text><text x="834" y="240" text-anchor="middle" class="lbl">يحتاج ≥ 0.8؛ الجزئي المحلي لا يُخفَّض</text>
+  <rect x="470" y="300" width="478" height="70" rx="10" fill="#f4f8f1" stroke="#7aa35a"/><text x="709" y="328" text-anchor="middle" class="s">رسالة الطالب: تُفحص (عربية، قصيرة، لا نقاط، لا كلمات الإجابة)</text><text x="709" y="350" text-anchor="middle" class="lbl">وإلا رسالة مُعدّة للمرحلة</text>
+  <g stroke="#5b6b7f" stroke-width="2" fill="none">
+    <line x1="718" y1="91" x2="700" y2="91" marker-end="url(#c)"/>
+    <line x1="468" y1="91" x2="450" y2="91" marker-end="url(#c)"/>
+    <line x1="218" y1="91" x2="202" y2="91" marker-end="url(#c)"/>
+    <line x1="334" y1="126" x2="334" y2="168" marker-end="url(#c)"/>
+    <line x1="450" y1="210" x2="468" y2="210" marker-end="url(#c)"/>
+    <line x1="700" y1="210" x2="718" y2="210" marker-end="url(#c)"/>
+    <line x1="834" y1="250" x2="834" y2="298" marker-end="url(#c)"/>
+  </g>
+  <text x="484" y="410" text-anchor="middle" class="lbl">لا تمنح أي نتيجة نقاطًا ولا تغيّر تقدم المهمة؛ الحكم للتغذية الراجعة فقط.</text>
+  <text x="484" y="434" text-anchor="middle" class="lbl">المصدر: server/mapReading.mjs و server/arabicMeaning.mjs (V5.1.8).</text>
+</svg>
+</figure>
+</body>
+</html>

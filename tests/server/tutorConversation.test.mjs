@@ -411,3 +411,17 @@ test("model text: «درجات الحرارة» is geography; points or a grade 
   assert.equal(r.fallbackReason, "invalid");
   assert.doesNotMatch(r.answer, /نقاط|ستحصل/);
 });
+
+test("a model practice question with the answer as a list, another key name, or wrapped is still read", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [
+    { question: "ما أنواع الطاقة المتجددة في مصر؟", answer: ["الطاقة الشمسية", "طاقة الرياح"], keywords: ["الشمسية", "الرياح"], hint: "فكّر في الشمس والهواء." },
+    { practice: { question: "أين تقع محطة الكريمات؟", correct_answer: "في الجيزة", keywords: ["الجيزة"], hint: "شمال الصعيد." } },
+    { question: "سؤال بلا إجابة؟" },
+  ];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => JSON.stringify(replies.shift()) } });
+  const ask = (actor, message) => chat.ask({ actor, lessonId: "lesson-1", content, lessonTitle: "t", message, history: [], consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  assert.equal((await ask("l1", "اسألني سؤالًا")).source, "ai");
+  assert.equal((await ask("l2", "اسألني سؤالًا")).source, "ai");
+  assert.equal((await ask("l3", "اسألني سؤالًا")).check, "answer");
+});

@@ -358,3 +358,23 @@ for (const lesson of ["lesson-1", "lesson-2", "lesson-3"]) {
     assert.equal(calls, 0, "no consent: the model is never called");
   });
 }
+
+test("a model practice question in another JSON shape is still read; a rejected one says why (a code, no text)", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [
+    { properties: { question: "ما اسم المحافظة التي تقع فيها محطة بنبان؟", answer: "أسوان", keywords: "أسوان، الجنوب", hint: "ابحث جنوب مصر." } },
+    { question: "أين تقع محطة بنبان في أسوان؟", answer: "أسوان", keywords: ["أسوان"], hint: "جنوب مصر." },
+    "ليس JSON",
+  ];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => { const r = replies.shift(); return typeof r === "string" ? r : JSON.stringify(r); } } });
+  const ask = (message, history = []) => chat.ask({ actor: "shape", lessonId: "lesson-1", content, lessonTitle: "t", message, history, consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  const a = await ask("اسألني سؤالًا عن الطاقة الشمسية");
+  assert.equal(a.source, "ai");
+  assert.match(a.answer, /محطة بنبان/);
+  const b = await ask("اسألني سؤالًا آخر", [{ role: "assistant", text: a.answer }]);
+  assert.equal(b.source, "prepared");
+  assert.equal(b.check, "leak", "the answer is inside the question");
+  const c = await ask("سؤال تاني", [{ role: "assistant", text: b.answer }]);
+  assert.equal(c.check, "parse");
+  assert.ok(![a, b, c].some((r) => JSON.stringify(r).includes("ليس JSON")));
+});

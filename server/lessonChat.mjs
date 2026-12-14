@@ -320,6 +320,11 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
       if (verdict && msg && (verdict === "correct" || likeness(msg, practice.answer) < 0.5)) {
         if (verdict === "correct") practice.done = true;
         keepPractice(pKey, practice);
+        // Feedback on a wrong answer must not explain the expected one: its
+        // key words (beyond the question's and the student's own) are not
+        // shown; the prepared feedback is (V5.1.8 live sample).
+        if (verdict !== "correct" && feedbackReveals(msg, practice, message))
+          return { ...base, source: "ai", feedback: "prepared", answer: verdict === "unclear" ? "لم أفهم إجابتك تمامًا. اكتبها بكلمات أوضح، أو اكتب «ساعدني»." : markText(verdict, practice), verdict, practice: { active: true } };
         return { ...base, source: "ai", answer: verdict === "correct" ? msg : `${msg} ${verdict === "unclear" ? "" : "حاول مرة أخرى، أو اكتب «ساعدني»."}`.trim(), verdict, practice: { active: !practice.done } };
       }
       keepPractice(pKey, practice);
@@ -459,6 +464,14 @@ export function markLocally(p, answer) {
   const hits = readMentions(answer, { k: keys }).filter((x) => !x.neg).length;
   if (hits >= Math.min(2, keys.length)) return "correct";
   return hits ? "partially_correct" : "unsure";
+}
+/** Does model feedback on a wrong answer name the expected answer's key words? */
+export function feedbackReveals(msg, practice, studentText = "") {
+  const known = new Set([...words(practice.question || ""), ...words(studentText)]);
+  // The question's curated key words (or accepted places), not every word of
+  // the answer: «مصدر» alone gives nothing away.
+  const keys = [...(practice.keywords || []), ...(practice.accept || [])].filter((w) => !known.has(w) && !known.has(normalizeArabic(w)));
+  return likeness(msg, practice.answer || "") >= 0.5 || (keys.length > 0 && readMentions(msg, { k: keys }).some((x) => !x.neg));
 }
 function markText(v, p) {
   if (v === "correct") return `أحسنت! إجابتك صحيحة: ${p.answer}. هل تحب سؤالًا آخر؟`;

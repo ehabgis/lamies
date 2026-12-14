@@ -429,3 +429,24 @@ test("a model practice question with the answer as a list, another key name, or 
   assert.equal((await ask("l5", "اسألني سؤالًا")).source, "ai");
   assert.equal((await ask("l6", "اسألني سؤالًا")).check, "question:notarabic");
 });
+
+test("V5.1.8: model feedback on a wrong practice answer does not explain the expected answer", async () => {
+  const replies = [
+    { question: "ما هي مميزات الطاقة الشمسية؟", answer: "مصدر طاقة متجدد ونظيف", keywords: ["متجدد", "نظيف"], hint: "فكّر هل تنفد الشمس." },
+    { verdict: "incorrect", message: "حسناً. الطاقة الشمسية هي مصدر طاقة متجدد ونظيف، وليس فقط في الصحراء. جرب مرة أخرى." },
+    { verdict: "incorrect", message: "فكّر فيما يميز هذا المصدر عن البترول، وراجع بطاقته على الخريطة." },
+  ];
+  const ai = { available: true, model: "t", chat: async () => JSON.stringify(replies.shift()) };
+  const chat = createLessonChat({ ai });
+  const gate = async () => ({ ok: true, ticket: { finish() {} } });
+  const base = { actor: "u:fb", lessonId: "lesson-1", content: fullContent("lesson-1"), lessonTitle: "الدرس", consent: true, admit: gate };
+  const q = await chat.ask({ ...base, message: "اسألني سؤالًا عن الطاقة الشمسية" });
+  assert.equal(q.source, "ai");
+  const hist = [{ role: "user", text: "اسألني سؤالًا عن الطاقة الشمسية" }, { role: "assistant", text: q.answer }];
+  const a = await chat.ask({ ...base, message: "مش متأكد، يمكن في الصحراء", history: hist });
+  assert.equal(a.verdict, "incorrect");
+  assert.equal(a.feedback, "prepared");
+  assert.ok(!/متجدد|نظيف/.test(a.answer), a.answer);
+  const b = await chat.ask({ ...base, message: "عشان بتطلع في الصحرا", history: hist });
+  assert.match(b.answer, /يميز هذا المصدر/);
+});

@@ -466,3 +466,19 @@ test("V5.1.8: a model practice question whose expected answer is not in the less
   const b = await ask("g2", "اسألني سؤالًا عن الفوسفات");
   assert.equal(b.source, "ai", "a direction read from the map is lesson content");
 });
+
+test("V5.1.8: model feedback is shown without a leading colon and asks to try again once", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [
+    { question: "ما أهمية الطاقة الشمسية؟", answer: "مصدر طاقة متجدد ونظيف", keywords: ["متجدد", "نظيف"], hint: "فكّر هل تنفد أم لا." },
+    { verdict: "incorrect", message: ": لم تذكر أهمية الطاقة الشمسية. جرب مرة أخرى، أو اكتب «ساعدني» لتحصل على تلميح." },
+  ];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => JSON.stringify(replies.shift()) } });
+  const ask = (message) => chat.ask({ actor: "fb", lessonId: "lesson-1", content, lessonTitle: "t", message, history: [], consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  assert.equal((await ask("اسألني سؤالًا عن الطاقة الشمسية")).source, "ai");
+  const r = await ask("في الإسكندرية");
+  assert.equal(r.source, "ai");
+  assert.doesNotMatch(r.answer, /^[\s:]/);
+  assert.equal((r.answer.match(/ساعدني/g) || []).length, 1);
+  assert.doesNotMatch(r.answer, /متجدد|نظيف/);
+});

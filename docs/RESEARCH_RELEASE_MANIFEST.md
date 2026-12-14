@@ -8,7 +8,7 @@
 
 | البند | القيمة |
 |---|---|
-| الكود المختبَر (عليه شُغّلت الحالات الـ359) | `4532103e15a8af216616fdc9f96c9cdcdb8f936a` |
+| الكود المختبَر (عليه شُغّلت الحالات الـ359) | `c16e2037a21f50d82d7653370d392da4901b8de2` |
 | أساس الإصدار (V5.1.7) | `5b255217319f28d6e5480edef98c325819e04d80` |
 | فرع التطوير | `codex/lamis-cloudflare-tutor` |
 | فرع الإنتاج | `feature/lamis-platform` (ينشره Render تلقائيًا على https://lamies.onrender.com) |
@@ -83,19 +83,20 @@
 | الاختبار | النتيجة |
 |---|---|
 | `npm ci` / `npm run check` / `npm run build` | نجحت |
-| `npm test` | 322/322 |
+| `npm test` | 323/323 |
 | `npm audit --omit=dev` | 0 ثغرات |
 | مجموعة الاختبار المحلية (359 حالة) | التحقق 180/190، التطوير 160/169 |
 | تصنيف الإجابات (التحقق، n = 72) | Accuracy 93.1%، Macro F1 88.8% |
 | الاسترجاع (التحقق، n = 27، K = 3) | P@3 0.827، R@3 1، Hit 1، MRR 1 |
+| تحقق حي بعد النشر (3 طلبات) | سؤال من النموذج قُبل؛ التغذية الراجعة لم تكشف الإجابة؛ خلل عرض أُصلح في `c16e203` |
 | العينة الحقيقية (Cloudflare، 18 طلبًا) | 16 من النموذج، 0 رفض حدود، 0 أخطاء؛ اتفاق التقييم 7/9؛ وسيط الزمن 4335 ms (n = 16) |
 
 ## 9. الملفات وبصماتها (SHA-256، أول 16 خانة)
 
 | الملف | البصمة |
 |---|---|
-| `docs/research/SMART_TUTOR_BENCHMARK.json` | `8a3226c877f5539d` |
-| `docs/research/benchmark-metrics.json` | `7a48ef3d5127ae39` |
+| `docs/research/SMART_TUTOR_BENCHMARK.json` | `c41b25dd073aa149` |
+| `docs/research/benchmark-metrics.json` | `9fe2602a40c2e604` |
 | `docs/research/live-metrics.json` | `cfe18fd09c742250` |
 | `docs/research/live-sample.json` | `b4a15570e9952c01` |
 | `scripts/research/cases.mjs` | `570e3a3a207e1d89` |

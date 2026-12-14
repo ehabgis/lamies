@@ -378,3 +378,21 @@ test("a model practice question in another JSON shape is still read; a rejected 
   assert.equal(c.check, "parse");
   assert.ok(![a, b, c].some((r) => JSON.stringify(r).includes("ليس JSON")));
 });
+
+test("a model hint that says the answer's key words is not shown; a guiding one is", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [
+    { question: "ما أهمية الطاقة الشمسية؟", answer: "مصدر نظيف وصديق للبيئة", keywords: ["نظيف", "البيئة"], hint: "تُعتبر الطاقة الشمسية مصدرًا نظيفًا وصديقًا للبيئة" },
+    { question: "لماذا تناسب مصر الطاقة الشمسية؟", answer: "لسطوع الشمس طوال العام", keywords: ["سطوع", "الشمس"], hint: "فكّر في الطقس في مصر معظم أيام السنة." },
+  ];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => JSON.stringify(replies.shift()) } });
+  const ask = (actor, message) => chat.ask({ actor, lessonId: "lesson-1", content, lessonTitle: "t", message, history: [], consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  assert.equal((await ask("h1", "اسألني سؤالًا عن الطاقة الشمسية")).source, "ai");
+  const h1 = await ask("h1", "ساعدني");
+  assert.doesNotMatch(h1.answer, /نظيف|البيئة/);
+  assert.equal(h1.source, "prepared");
+  assert.equal((await ask("h2", "اسألني سؤالًا عن الطاقة الشمسية")).source, "ai");
+  const h2 = await ask("h2", "ساعدني");
+  assert.equal(h2.answer, "فكّر في الطقس في مصر معظم أيام السنة.");
+  assert.equal(h2.source, "ai");
+});

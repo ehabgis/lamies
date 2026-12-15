@@ -42,3 +42,15 @@ export function helpTips(child, now = Date.now()) {
     tips.unshift({ tone: "good", id: "all", text: "أكمل جميع دروس الوحدة؛ شاركه فرحة الإنجاز واطلب منه أن يعرض لك خريطته." });
   return tips.slice(0, 3);
 }
+
+// «إضافة ابني» (V5.1.8): the link code as the server reads it — six letters
+// and digits (progressLog.mjs). Arabic-Indic digits typed on a phone count as
+// digits; anything else is dropped. The server still checks the code.
+const DIGITS = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9", "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9" };
+export const codeChars = (text) =>
+  [...String(text || "")]
+    .map((c) => DIGITS[c] || c)
+    .join("")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+

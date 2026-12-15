@@ -203,6 +203,9 @@ export async function childReport(db, student, period = "all") {
         .filter(Boolean)
         .join(" ")
     : `لم يبدأ ${first} أي نشاط بعد.`;
+  // Points and stars as the student sees them (rewards and correct answers).
+  const xp = (await db.get("SELECT COALESCE(SUM(xp),0) AS n FROM rewards WHERE user_id=?", student.id))?.n || 0;
+  const stars = (await db.get("SELECT COUNT(*) AS n FROM answers WHERE user_id=? AND correct=1", student.id))?.n || 0;
   return {
     id: student.id,
     name: student.name,
@@ -214,6 +217,8 @@ export async function childReport(db, student, period = "all") {
       answered,
       right,
       activities: { done: activitiesDone, total: lessons.length * 3 },
+      xp: Number(xp),
+      stars: Number(stars),
     },
     lessons,
     review: review ? { lesson: review.title, topic: review.review } : null,

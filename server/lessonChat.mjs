@@ -361,7 +361,7 @@ export function createLessonChat({ ai, now = () => Date.now() }) {
       if (practice.tries < 1 && practice.hints < 1) return fallback("local", { answer: "حاول أولًا ولو بكلمة واحدة، أو اكتب «ساعدني» لتحصل على تلميح.", note: "", practice: { active: true } });
       practice.done = true;
       keepPractice(pKey, practice);
-      return fallback("local", { answer: `الإجابة المتوقعة: ${practice.answer}. هل تحب سؤالًا آخر؟`, note: "", practice: { active: false } });
+      return fallback("local", { answer: `الإجابة المتوقعة: ${String(practice.answer).replace(/[.。؟!،\s]+$/, "")}. هل تحب سؤالًا آخر؟`, note: "", practice: { active: false } });
     }
 
     // ---- explanations and questions -------------------------------------

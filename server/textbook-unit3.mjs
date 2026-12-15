@@ -63,53 +63,53 @@ const LESSON_1 = {
   ],
   resources: {
     iron: {
-      description: "الحديد أساس الصناعة الحديثة، ويدخل في صناعات كثيرة منها السكك الحديدية والآلات الثقيلة.",
-      importance: "يُستخرج من الواحات البحرية بالصحراء الغربية.",
+      description: "يُستخرج من الواحات البحرية بالصحراء الغربية.",
+      importance: "الحديد أساس الصناعة الحديثة، ويدخل في صناعات كثيرة منها السكك الحديدية والآلات الثقيلة.",
     },
     gold: {
-      description: "الذهب من المعادن النادرة، يُستخدم في صناعة الحلي ويدخل في علاج بعض الأمراض.",
-      importance: "يُستخرج من منجم السكري بالصحراء الشرقية.",
+      description: "يُستخرج من منجم السكري بالصحراء الشرقية.",
+      importance: "الذهب من المعادن النادرة، يُستخدم في صناعة الحلي ويدخل في علاج بعض الأمراض.",
     },
     phosphate: {
-      description: "الفوسفات يُستخدم في صناعة الأسمدة الكيماوية والمبيدات الحشرية.",
-      importance: "يُستخرج من منطقة أبو طرطور بالصحراء الغربية.",
+      description: "يُستخرج من منطقة أبو طرطور بالصحراء الغربية.",
+      importance: "الفوسفات يُستخدم في صناعة الأسمدة الكيماوية والمبيدات الحشرية.",
     },
     manganese: {
-      description: "المنجنيز يدخل في صناعة الصلب والدهانات.",
-      importance: "يُستخرج من أم بجمة بشبه جزيرة سيناء.",
+      description: "يُستخرج من أم بجمة بشبه جزيرة سيناء.",
+      importance: "المنجنيز يدخل في صناعة الصلب والدهانات.",
     },
     coal: {
-      description: "الفحم يُستخدم في صناعة الصلب، ويدخل في صناعة بعض الأدوية. وهو مصدر طاقة غير متجدد.",
-      importance: "يُستخرج من جبل المغارة في شمال سيناء.",
+      description: "يُستخرج من جبل المغارة في شمال سيناء.",
+      importance: "الفحم يُستخدم في صناعة الصلب، ويدخل في صناعة بعض الأدوية. وهو مصدر طاقة غير متجدد.",
       locations: [loc("coal-maghara", "جبل المغارة", 30.72, 33.38)],
       locationNote: APPROX,
     },
     oil: {
-      description: "البترول يُستخرج منه مشتقات كثيرة منها البنزين والسولار، وتُستخدم بعض مشتقاته في صناعة البلاستيك. مصدر طاقة غير متجدد.",
-      importance: "يُستخرج من خليج السويس وشمال الصحراء الغربية والصحراء الشرقية.",
+      description: "يُستخرج من خليج السويس وشمال الصحراء الغربية والصحراء الشرقية.",
+      importance: "البترول يُستخرج منه مشتقات كثيرة منها البنزين والسولار، وتُستخدم بعض مشتقاته في صناعة البلاستيك. مصدر طاقة غير متجدد.",
       addLocations: [loc("oil-abu-gharadiq", "أبو الغراديق", 29.7923, 28.5533, false)],
       locationNote: "أبو الغراديق: " + APPROX,
     },
     gas: {
-      description: "الغاز الطبيعي يُستخدم في الأغراض المنزلية وتوليد الكهرباء، ووقودًا لبعض وسائل النقل. مصدر طاقة غير متجدد.",
-      importance: "من أشهر حقوله حقل ظُهر في البحر المتوسط شمال بورسعيد.",
+      description: "من أشهر حقوله حقل ظُهر في البحر المتوسط شمال بورسعيد.",
+      importance: "الغاز الطبيعي يُستخدم في الأغراض المنزلية وتوليد الكهرباء، ووقودًا لبعض وسائل النقل. مصدر طاقة غير متجدد.",
     },
     hydro: {
-      description: "الطاقة الكهرومائية: توليد الكهرباء من المساقط المائية الصناعية على نهر النيل. مصدر طاقة متجدد.",
-      importance: "من أهم محطاتها محطة كهرباء السد العالي ومحطة خزان أسوان.",
+      description: "من أهم محطاتها محطة كهرباء السد العالي ومحطة خزان أسوان.",
+      importance: "الطاقة الكهرومائية: توليد الكهرباء من المساقط المائية الصناعية على نهر النيل. مصدر طاقة متجدد.",
       rename: { "hydro-aswan": "السد العالي" },
       addLocations: [loc("hydro-aswan-reservoir", "خزان أسوان", 24.0326, 32.864, false)],
       locationNote: "خزان أسوان: " + APPROX,
     },
     solar: {
-      description: "مصر من أكثر الدول ملاءمة لإنتاج الطاقة الشمسية لسطوع الشمس على أرضها طوال العام. مصدر طاقة متجدد ونظيف.",
-      importance: "من مشروعاتها محطة بنبان بأسوان ومحطة الكريمات بالجيزة.",
+      description: "من مشروعاتها محطة بنبان بأسوان ومحطة الكريمات بالجيزة.",
+      importance: "مصر من أكثر الدول ملاءمة لإنتاج الطاقة الشمسية لسطوع الشمس على أرضها طوال العام. مصدر طاقة متجدد ونظيف.",
       addLocations: [loc("solar-kuraymat", "الكريمات", 29.2851, 31.2437, false)],
       locationNote: "الكريمات: " + APPROX,
     },
     wind: {
-      description: "تُستخدم الرياح في توليد الكهرباء. مصدر طاقة متجدد ونظيف.",
-      importance: "من أضخم مشروعاتها محطة جبل الزيت ومحطة الزعفرانة بمحافظة البحر الأحمر.",
+      description: "من أضخم مشروعاتها محطة جبل الزيت ومحطة الزعفرانة بمحافظة البحر الأحمر.",
+      importance: "تُستخدم الرياح في توليد الكهرباء. مصدر طاقة متجدد ونظيف.",
       addLocations: [loc("wind-gabal-elzeit-1", "جبل الزيت", 27.85, 33.45)],
       locationNote: "جبل الزيت: " + APPROX,
     },
@@ -120,8 +120,8 @@ const LESSON_1 = {
       label: "النحاس",
       kind: "mineral",
       color: "#b8622f",
-      description: "النحاس من أقدم المعادن التي عرفها المصري القديم، ويُستخدم في صناعة أسلاك الكهرباء والسبائك.",
-      importance: "يُستخرج من محافظة البحر الأحمر.",
+      description: "يُستخرج من محافظة البحر الأحمر.",
+      importance: "النحاس من أقدم المعادن التي عرفها المصري القديم، ويُستخدم في صناعة أسلاك الكهرباء والسبائك.",
       locations: [loc("copper-red-sea", "محافظة البحر الأحمر", 26.7, 33.6)],
       locationNote: "الكتاب يذكر المحافظة فقط؛ " + APPROX,
     },
@@ -445,8 +445,8 @@ const LESSON_3 = {
       label: "تطوير العشوائيات",
       kind: "project",
       iconFamily: "cities",
-      description: "تعمل الدولة على تطوير العشوائيات وتوفير حياة كريمة للمواطنين وتحقيق العدالة الاجتماعية.",
-      importance: "من المناطق التي تم تطويرها حي السيدة زينب ومنطقة الفسطاط.",
+      description: "من المناطق التي تم تطويرها حي السيدة زينب ومنطقة الفسطاط.",
+      importance: "تعمل الدولة على تطوير العشوائيات وتوفير حياة كريمة للمواطنين وتحقيق العدالة الاجتماعية.",
       locations: [
         loc("slum-sayeda-zeinab", "حي السيدة زينب", 30.0273, 31.2404, false),
         loc("slum-fustat", "الفسطاط", 30.0075, 31.235, false),
@@ -606,6 +606,14 @@ LESSON_2.water = {
   "bahr-el-baqar": { type: "reuse", note: "تعالج المحطة مياه الصرف الزراعي لإعادة استخدامها." },
 };
 
+// V5.1.8: the map card shows `description` under «أين يوجد؟» and
+// `importance` under «لماذا هو مهم؟». These resources had the two reversed;
+// they now keep the place in `description` and carry `placeInDescription`, so
+// text made from both (the smart teacher, map reading, the book, the montage)
+// keeps the use first, as before, and its replies do not change.
+const PLACE_IN_DESCRIPTION = { "lesson-1": "all", "lesson-3": ["slum-development"] };
+export const resourceFacts = (r) =>
+  (r.placeInDescription ? [r.importance, r.description] : [r.description, r.importance]).filter(Boolean);
 export const TEXTBOOK_UNIT3 = { "lesson-1": LESSON_1, "lesson-2": LESSON_2, "lesson-3": LESSON_3 };
 
 // Applies the book layer on top of the assembled demo content.
@@ -629,6 +637,8 @@ export function applyTextbook(id, content) {
     if (!resources.some((r) => r.id === extra.id))
       resources.push({ media: { image: null, video: null }, ...structuredClone(extra) });
   for (const r of resources) if (book.water?.[r.id]) r.water = { ...book.water[r.id] };
+  const placeFirst = PLACE_IN_DESCRIPTION[id];
+  for (const r of resources) if (placeFirst === "all" || placeFirst?.includes(r.id)) r.placeInDescription = true;
   // Photos cropped from the student book are no longer shown (2026-10-23);
   // teacher photos come from public/lesson-media/sites/ instead.
   for (const r of resources)

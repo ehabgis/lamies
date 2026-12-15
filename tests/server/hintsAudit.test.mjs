@@ -95,3 +95,19 @@ test("V5.1.8: a prepared place question never names its answer («مشروع ب�
     }
   }
 });
+
+test("V5.1.8: a resource card shows its place under «أين يوجد؟» (description) and its use under «لماذا هو مهم؟» (importance)", async () => {
+  const { fullContent } = await import("../../server/demo.mjs");
+  const iron = fullContent("lesson-1").resources.find((r) => r.id === "iron");
+  assert.equal(iron.description, "يُستخرج من الواحات البحرية بالصحراء الغربية.");
+  assert.equal(iron.importance, "الحديد أساس الصناعة الحديثة، ويدخل في صناعات كثيرة منها السكك الحديدية والآلات الثقيلة.");
+  // No card says where it is found under «لماذا هو مهم؟».
+  const PLACE = /^(يُستخرج من|من مشروعاتها|من أشهر حقوله|من أهم محطاتها|من أضخم مشروعاتها|من المناطق التي تم تطويرها)/;
+  for (const id of ["lesson-1", "lesson-2", "lesson-3"])
+    for (const r of fullContent(id).resources) {
+      assert.doesNotMatch(r.importance || "", PLACE, `${id}/${r.id}: the place is under «لماذا هو مهم؟»`);
+      if (PLACE.test(r.description || "")) assert.equal(r.placeInDescription, true, `${id}/${r.id}`);
+    }
+  const slum = fullContent("lesson-3").resources.find((r) => r.id === "slum-development");
+  assert.match(slum.description, /السيدة زينب/);
+});

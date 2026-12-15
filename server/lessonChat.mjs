@@ -28,6 +28,7 @@
 import { normalizeArabic, readMentions, said, denied, tokensOf, likeness, FIRST_PART } from "./arabicMeaning.mjs";
 import { detectIntent, INTENT_TASKS } from "./tutorIntent.mjs";
 import { scrubText } from "./privacy.mjs";
+import { resourceFacts } from "./textbook-unit3.mjs";
 
 const STOP = new Set(
   [
@@ -84,7 +85,7 @@ export function lessonContext(content, question, previous = "", resourceId = nul
     // Weak matches (one shared word against a named resource) stay out.
     .filter((x, i, all) => x.r.id === resourceId || x.s * 3 >= Math.max(...all.map((y) => y.s)))
     .slice(0, 4)
-    .map(({ r }) => ({ id: r.id, name: r.label, kind: r.kind || "", places: (r.locations || []).map((l) => l.name).slice(0, 6), info: [r.description, r.importance, ...(r.extraFacts || [])].filter(Boolean).join(" ").slice(0, 600) }));
+    .map(({ r }) => ({ id: r.id, name: r.label, kind: r.kind || "", places: (r.locations || []).map((l) => l.name).slice(0, 6), info: [...resourceFacts(r), ...(r.extraFacts || [])].filter(Boolean).join(" ").slice(0, 600) }));
   const concepts = (content.concepts || [])
     .map((c) => ({ c, s: score(c.term, 3) + score(c.definition) }))
     .filter((x) => x.s > 0)

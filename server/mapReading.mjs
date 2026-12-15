@@ -34,6 +34,7 @@ import { fullContent } from "./demo.mjs";
 import { normalizeArabic, tokensOf, readMentions, said, denied, saysDontKnow, triesToSteer, hasWords, likeness } from "./arabicMeaning.mjs";
 import { FIRST_PART } from "./arabicMeaning.mjs";
 import { scrubText } from "./privacy.mjs";
+import { resourceFacts } from "./textbook-unit3.mjs";
 
 
 const geo = (name) => JSON.parse(readFileSync(new URL(`../public/geodata/${name}`, import.meta.url), "utf8"));
@@ -109,7 +110,7 @@ function place(lessonId, resourceId, locationId) {
   const r = (fullContent(lessonId)?.resources || []).find((x) => x.id === resourceId);
   const l = r && (locationId ? r.locations.find((x) => x.id === locationId) : r.locations[0]);
   if (!l) throw Error(`mapReading: no place ${lessonId}/${resourceId}/${locationId}`);
-  return { name: l.name, lat: l.lat, lng: l.lng, label: r.label, facts: [r.description, r.importance].filter(Boolean).join(" ") };
+  return { name: l.name, lat: l.lat, lng: l.lng, label: r.label, facts: resourceFacts(r).join(" ") };
 }
 
 // ---------------------------------------------------------------------------

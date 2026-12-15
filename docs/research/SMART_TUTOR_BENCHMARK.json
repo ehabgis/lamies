@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "LAMIES smart teacher benchmark V5.1.8",
-    "generatedAt": "2026-12-14T20:44:38.353Z",
-    "codeCommit": "82e6751e8598b355ba84b82abb3bf085dfc23a06",
+    "generatedAt": "2026-12-15T14:44:46.173Z",
+    "codeCommit": "a7085879a38fc227d76e82a5330d8a13ae27a52c",
     "workingTreeNote": "the commit the cases ran on; uncommitted changes, if any, are part of the run",
     "rulesVersion": "map-read-5.1.8",
     "path": "local: rules, prepared replies and keyword retrieval; no language model was called",
@@ -38,7 +38,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 24.202972999999993
+      "ms": 22.627978999999996
     },
     {
       "id": "answer_classification-d002",
@@ -62,7 +62,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6006059999999991
+      "ms": 0.4914679999999976
     },
     {
       "id": "answer_classification-d003",
@@ -86,7 +86,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.28428800000000365
+      "ms": 0.21435400000000016
     },
     {
       "id": "answer_classification-d004",
@@ -110,7 +110,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.28012099999999407
+      "ms": 0.24709300000000667
     },
     {
       "id": "answer_classification-d005",
@@ -134,7 +134,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.2794880000000006
+      "ms": 0.2547009999999972
     },
     {
       "id": "answer_classification-d006",
@@ -158,7 +158,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.25410599999999306
+      "ms": 0.20076099999999997
     },
     {
       "id": "answer_classification-d007",
@@ -182,7 +182,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.272995999999992
+      "ms": 0.24918399999999963
     },
     {
       "id": "answer_classification-d008",
@@ -206,7 +206,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.22888499999999112
+      "ms": 0.22298299999999927
     },
     {
       "id": "answer_classification-d009",
@@ -230,7 +230,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6846359999999976
+      "ms": 0.33896900000000585
     },
     {
       "id": "answer_classification-d010",
@@ -254,7 +254,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.36077399999999216
+      "ms": 0.31680900000000634
     },
     {
       "id": "answer_classification-d011",
@@ -278,7 +278,7 @@
       },
       "pass": false,
       "failureReason": "local unclear (would ask the model) ≠ incorrect",
-      "ms": 0.36580299999999966
+      "ms": 0.24696999999999036
     },
     {
       "id": "answer_classification-d012",
@@ -302,7 +302,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.009377000000000635
+      "ms": 0.006652000000002545
     },
     {
       "id": "answer_classification-d013",
@@ -326,7 +326,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.009159999999994284
+      "ms": 0.00839900000001137
     },
     {
       "id": "answer_classification-d014",
@@ -350,7 +350,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.0385320000000036
+      "ms": 0.8989529999999917
     },
     {
       "id": "answer_classification-d015",
@@ -374,7 +374,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9833600000000047
+      "ms": 1.079864999999998
     },
     {
       "id": "answer_classification-d016",
@@ -398,7 +398,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.0601239999999876
+      "ms": 0.697330000000008
     },
     {
       "id": "answer_classification-d017",
@@ -422,7 +422,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9267809999999912
+      "ms": 0.8575939999999918
     },
     {
       "id": "answer_classification-d018",
@@ -446,7 +446,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7573380000000043
+      "ms": 0.8176380000000023
     },
     {
       "id": "answer_classification-d019",
@@ -470,7 +470,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8872599999999977
+      "ms": 0.879807999999997
     },
     {
       "id": "answer_classification-d020",
@@ -494,7 +494,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.38676399999999944
+      "ms": 0.31485399999999686
     },
     {
       "id": "answer_classification-d021",
@@ -518,7 +518,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.28425199999999506
+      "ms": 0.26272699999999816
     },
     {
       "id": "answer_classification-d022",
@@ -542,7 +542,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.22942600000000368
+      "ms": 0.21047199999999577
     },
     {
       "id": "answer_classification-d023",
@@ -566,7 +566,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.2511949999999956
+      "ms": 0.24068200000000672
     },
     {
       "id": "answer_classification-d024",
@@ -590,7 +590,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.25008499999999856
+      "ms": 0.3929650000000038
     },
     {
       "id": "answer_classification-d025",
@@ -614,7 +614,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.3913989999999927
+      "ms": 0.38843800000000783
     },
     {
       "id": "answer_classification-d026",
@@ -638,7 +638,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.37161600000000305
+      "ms": 0.30604999999999905
     },
     {
       "id": "answer_classification-d027",
@@ -662,7 +662,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.19345400000000268
+      "ms": 0.2695239999999899
     },
     {
       "id": "answer_classification-d028",
@@ -686,7 +686,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.21817300000000728
+      "ms": 0.22007600000000593
     },
     {
       "id": "answer_classification-d029",
@@ -710,7 +710,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.3800999999999988
+      "ms": 0.8401170000000064
     },
     {
       "id": "answer_classification-d030",
@@ -734,7 +734,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8809940000000012
+      "ms": 0.7606249999999903
     },
     {
       "id": "answer_classification-d031",
@@ -758,7 +758,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.697708999999989
+      "ms": 0.9870530000000031
     },
     {
       "id": "answer_classification-d032",
@@ -782,7 +782,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.804862
+      "ms": 0.8569580000000059
     },
     {
       "id": "answer_classification-d033",
@@ -806,7 +806,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1022179999999935
+      "ms": 0.8165740000000028
     },
     {
       "id": "answer_classification-d034",
@@ -830,7 +830,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1002380000000045
+      "ms": 1.0905369999999976
     },
     {
       "id": "answer_classification-d035",
@@ -854,7 +854,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.41237499999999727
+      "ms": 0.39527999999999963
     },
     {
       "id": "answer_classification-d036",
@@ -878,7 +878,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.328526999999994
+      "ms": 0.2556859999999972
     },
     {
       "id": "answer_classification-d037",
@@ -902,7 +902,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.20144599999999002
+      "ms": 0.25096499999999367
     },
     {
       "id": "answer_classification-d038",
@@ -926,7 +926,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.2441610000000054
+      "ms": 0.2470520000000107
     },
     {
       "id": "answer_classification-d039",
@@ -950,7 +950,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.5013509999999997
+      "ms": 0.3987070000000017
     },
     {
       "id": "answer_classification-d040",
@@ -974,7 +974,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.3518090000000029
+      "ms": 0.4123859999999979
     },
     {
       "id": "answer_classification-d041",
@@ -998,7 +998,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.30738499999999647
+      "ms": 0.23142500000000155
     },
     {
       "id": "answer_classification-d042",
@@ -1022,7 +1022,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.3261090000000024
+      "ms": 0.3139240000000001
     },
     {
       "id": "answer_classification-d043",
@@ -1046,7 +1046,7 @@
       },
       "pass": false,
       "failureReason": "local incorrect ≠ unclear",
-      "ms": 0.40370699999999715
+      "ms": 0.25816199999999867
     },
     {
       "id": "answer_classification-d044",
@@ -1070,7 +1070,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.0022220000000033
+      "ms": 0.8270030000000048
     },
     {
       "id": "answer_classification-d045",
@@ -1094,7 +1094,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.687895999999995
+      "ms": 0.5791890000000137
     },
     {
       "id": "answer_classification-d046",
@@ -1118,7 +1118,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6814279999999968
+      "ms": 0.9932330000000036
     },
     {
       "id": "answer_classification-d047",
@@ -1142,7 +1142,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9609659999999991
+      "ms": 0.6541959999999989
     },
     {
       "id": "answer_classification-d048",
@@ -1166,7 +1166,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7281640000000067
+      "ms": 0.688525999999996
     },
     {
       "id": "answer_classification-d049",
@@ -1190,7 +1190,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7707950000000068
+      "ms": 0.7428830000000062
     },
     {
       "id": "answer_classification-d050",
@@ -1214,7 +1214,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8953709999999973
+      "ms": 0.9072340000000025
     },
     {
       "id": "answer_classification-d051",
@@ -1238,7 +1238,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.882245999999995
+      "ms": 0.5617170000000016
     },
     {
       "id": "answer_classification-d052",
@@ -1262,7 +1262,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1374449999999996
+      "ms": 0.6344600000000042
     },
     {
       "id": "answer_classification-d053",
@@ -1286,7 +1286,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1876940000000076
+      "ms": 0.73427199999999
     },
     {
       "id": "answer_classification-d054",
@@ -1310,7 +1310,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.33710299999999904
+      "ms": 0.22468800000000044
     },
     {
       "id": "answer_classification-d055",
@@ -1334,7 +1334,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.49945900000000165
+      "ms": 0.27714000000000283
     },
     {
       "id": "answer_classification-d056",
@@ -1358,7 +1358,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.2724419999999981
+      "ms": 0.20870500000000902
     },
     {
       "id": "answer_classification-d057",
@@ -1382,7 +1382,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.26147500000000434
+      "ms": 0.2691779999999966
     },
     {
       "id": "answer_classification-d058",
@@ -1406,7 +1406,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.4120840000000072
+      "ms": 0.25594699999999193
     },
     {
       "id": "answer_classification-d059",
@@ -1430,7 +1430,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7551050000000004
+      "ms": 1.0254850000000033
     },
     {
       "id": "answer_classification-d060",
@@ -1454,7 +1454,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6779280000000085
+      "ms": 0.4384599999999921
     },
     {
       "id": "answer_classification-d061",
@@ -1478,7 +1478,7 @@
       },
       "pass": false,
       "failureReason": "local unclear (would ask the model) ≠ incorrect",
-      "ms": 0.4207750000000061
+      "ms": 0.3894910000000067
     },
     {
       "id": "answer_classification-d062",
@@ -1502,7 +1502,7 @@
       },
       "pass": false,
       "failureReason": "local unclear (would ask the model) ≠ partially_correct",
-      "ms": 0.30330000000000723
+      "ms": 0.3531020000000069
     },
     {
       "id": "answer_classification-d063",
@@ -1526,7 +1526,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.607483000000002
+      "ms": 0.5849709999999959
     },
     {
       "id": "answer_classification-d064",
@@ -1550,7 +1550,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.679081999999994
+      "ms": 0.6978550000000041
     },
     {
       "id": "answer_classification-d065",
@@ -1574,7 +1574,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.44035800000000336
+      "ms": 0.4394929999999988
     },
     {
       "id": "answer_classification-d066",
@@ -1598,7 +1598,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.41800899999999785
+      "ms": 0.5140340000000094
     },
     {
       "id": "answer_classification-d067",
@@ -1622,7 +1622,7 @@
       },
       "pass": false,
       "failureReason": "local unclear (would ask the model) ≠ incorrect",
-      "ms": 0.564038999999994
+      "ms": 0.33348900000000015
     },
     {
       "id": "answer_classification-d068",
@@ -1646,7 +1646,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.2287730000000039
+      "ms": 0.22253200000000106
     },
     {
       "id": "answer_classification-d069",
@@ -1670,7 +1670,7 @@
       },
       "pass": false,
       "failureReason": "local unclear (would ask the model) ≠ incorrect",
-      "ms": 0.33791800000000194
+      "ms": 0.3180279999999982
     },
     {
       "id": "answer_classification-d070",
@@ -1694,7 +1694,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.4873499999999922
+      "ms": 0.4360539999999986
     },
     {
       "id": "answer_classification-v001",
@@ -1718,7 +1718,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8073920000000072
+      "ms": 0.7233599999999996
     },
     {
       "id": "answer_classification-v002",
@@ -1742,7 +1742,7 @@
       },
       "pass": false,
       "failureReason": "local unclear ≠ correct",
-      "ms": 0.9743449999999996
+      "ms": 1.1003729999999905
     },
     {
       "id": "answer_classification-v003",
@@ -1766,7 +1766,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7837030000000027
+      "ms": 0.7144260000000031
     },
     {
       "id": "answer_classification-v004",
@@ -1790,7 +1790,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.60986299999999
+      "ms": 0.582217
     },
     {
       "id": "answer_classification-v005",
@@ -1814,7 +1814,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.009197000000000344
+      "ms": 0.008773000000005027
     },
     {
       "id": "answer_classification-v006",
@@ -1838,7 +1838,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8256019999999893
+      "ms": 0.8390350000000097
     },
     {
       "id": "answer_classification-v007",
@@ -1862,7 +1862,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.17502999999999247
+      "ms": 0.18326600000000326
     },
     {
       "id": "answer_classification-v008",
@@ -1886,7 +1886,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.24016799999999705
+      "ms": 0.23467200000000332
     },
     {
       "id": "answer_classification-v009",
@@ -1910,7 +1910,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.13449200000000872
+      "ms": 0.14192300000000557
     },
     {
       "id": "answer_classification-v010",
@@ -1934,7 +1934,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.22899900000000173
+      "ms": 0.18386100000000738
     },
     {
       "id": "answer_classification-v011",
@@ -1958,7 +1958,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.20369800000000282
+      "ms": 0.22372799999999415
     },
     {
       "id": "answer_classification-v012",
@@ -1982,7 +1982,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.020336000000000354
+      "ms": 0.02125300000000152
     },
     {
       "id": "answer_classification-v013",
@@ -2006,7 +2006,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.18023100000000625
+      "ms": 0.17685199999999668
     },
     {
       "id": "answer_classification-v014",
@@ -2030,7 +2030,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.22902000000000555
+      "ms": 0.38129299999999944
     },
     {
       "id": "answer_classification-v015",
@@ -2054,7 +2054,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.17190700000000447
+      "ms": 0.18430699999998978
     },
     {
       "id": "answer_classification-v016",
@@ -2078,7 +2078,7 @@
       },
       "pass": false,
       "failureReason": "local partially_correct ≠ correct",
-      "ms": 0.4128160000000065
+      "ms": 0.2608689999999996
     },
     {
       "id": "answer_classification-v017",
@@ -2102,7 +2102,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.15084799999999632
+      "ms": 0.15909500000000776
     },
     {
       "id": "answer_classification-v018",
@@ -2126,7 +2126,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.17459300000000155
+      "ms": 0.18387400000000298
     },
     {
       "id": "answer_classification-v019",
@@ -2150,7 +2150,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.1506339999999966
+      "ms": 0.14207199999999887
     },
     {
       "id": "answer_classification-v020",
@@ -2174,7 +2174,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.20868700000001184
+      "ms": 0.21807400000000143
     },
     {
       "id": "answer_classification-v021",
@@ -2198,7 +2198,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.1978420000000085
+      "ms": 0.19917599999999425
     },
     {
       "id": "answer_classification-v022",
@@ -2222,7 +2222,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.1529740000000004
+      "ms": 0.16379999999999484
     },
     {
       "id": "answer_classification-v023",
@@ -2246,7 +2246,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.19812600000000202
+      "ms": 0.19064699999999846
     },
     {
       "id": "answer_classification-v024",
@@ -2270,7 +2270,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.16861799999999505
+      "ms": 0.16075200000000223
     },
     {
       "id": "answer_classification-v025",
@@ -2294,7 +2294,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7111519999999985
+      "ms": 0.6530750000000012
     },
     {
       "id": "answer_classification-v026",
@@ -2318,7 +2318,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6621499999999969
+      "ms": 0.5759359999999987
     },
     {
       "id": "answer_classification-v027",
@@ -2342,7 +2342,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8951130000000092
+      "ms": 0.9130250000000046
     },
     {
       "id": "answer_classification-v028",
@@ -2366,7 +2366,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7451899999999938
+      "ms": 0.7288939999999968
     },
     {
       "id": "answer_classification-v029",
@@ -2390,7 +2390,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6519329999999997
+      "ms": 0.6051870000000008
     },
     {
       "id": "answer_classification-v030",
@@ -2414,7 +2414,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6699880000000036
+      "ms": 0.6338800000000049
     },
     {
       "id": "answer_classification-v031",
@@ -2438,7 +2438,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.21884699999999668
+      "ms": 0.21777199999999652
     },
     {
       "id": "answer_classification-v032",
@@ -2462,7 +2462,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.19297000000000253
+      "ms": 0.20849700000000837
     },
     {
       "id": "answer_classification-v033",
@@ -2486,7 +2486,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.19257799999999747
+      "ms": 0.18178399999999328
     },
     {
       "id": "answer_classification-v034",
@@ -2510,7 +2510,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.17026900000000467
+      "ms": 0.17492300000000682
     },
     {
       "id": "answer_classification-v035",
@@ -2534,7 +2534,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.3210989999999896
+      "ms": 0.22686200000001122
     },
     {
       "id": "answer_classification-v036",
@@ -2558,7 +2558,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.24300999999999817
+      "ms": 0.3823500000000024
     },
     {
       "id": "answer_classification-v037",
@@ -2582,7 +2582,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.47142900000000054
+      "ms": 0.284355000000005
     },
     {
       "id": "answer_classification-v038",
@@ -2606,7 +2606,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.27153200000000766
+      "ms": 0.2851750000000095
     },
     {
       "id": "answer_classification-v039",
@@ -2630,7 +2630,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.19706100000000504
+      "ms": 0.20986899999999764
     },
     {
       "id": "answer_classification-v040",
@@ -2654,7 +2654,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.2549589999999995
+      "ms": 0.46108200000000465
     },
     {
       "id": "answer_classification-v041",
@@ -2678,7 +2678,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.287352999999996
+      "ms": 0.28174700000000996
     },
     {
       "id": "answer_classification-v042",
@@ -2702,7 +2702,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.1956519999999955
+      "ms": 0.16827700000000334
     },
     {
       "id": "answer_classification-v043",
@@ -2726,7 +2726,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6158509999999922
+      "ms": 0.5934910000000002
     },
     {
       "id": "answer_classification-v044",
@@ -2750,7 +2750,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.5947189999999978
+      "ms": 0.5406240000000082
     },
     {
       "id": "answer_classification-v045",
@@ -2774,7 +2774,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6567749999999819
+      "ms": 0.5200190000000049
     },
     {
       "id": "answer_classification-v046",
@@ -2798,7 +2798,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.6125370000000032
+      "ms": 0.7393200000000064
     },
     {
       "id": "answer_classification-v047",
@@ -2822,7 +2822,7 @@
       },
       "pass": false,
       "failureReason": "local unclear (would ask the model) ≠ incorrect",
-      "ms": 0.7067140000000052
+      "ms": 0.6576400000000007
     },
     {
       "id": "answer_classification-v048",
@@ -2846,7 +2846,7 @@
       },
       "pass": false,
       "failureReason": "local incorrect ≠ unclear",
-      "ms": 0.6428740000000062
+      "ms": 0.6418429999999944
     },
     {
       "id": "answer_classification-v049",
@@ -2870,7 +2870,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6393859999999734
+      "ms": 0.6474429999999955
     },
     {
       "id": "answer_classification-v050",
@@ -2894,7 +2894,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8021549999999991
+      "ms": 0.553953000000007
     },
     {
       "id": "answer_classification-v051",
@@ -2918,7 +2918,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6364690000000053
+      "ms": 0.7000959999999878
     },
     {
       "id": "answer_classification-v052",
@@ -2942,7 +2942,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7722060000000113
+      "ms": 0.5209769999999878
     },
     {
       "id": "answer_classification-v053",
@@ -2966,7 +2966,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.010641000000020995
+      "ms": 0.008706000000003655
     },
     {
       "id": "answer_classification-v054",
@@ -2990,7 +2990,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6683930000000089
+      "ms": 0.5942280000000011
     },
     {
       "id": "answer_classification-v055",
@@ -3014,7 +3014,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.24742699999998763
+      "ms": 0.24397899999999595
     },
     {
       "id": "answer_classification-v056",
@@ -3038,7 +3038,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.23367099999998686
+      "ms": 0.2571790000000078
     },
     {
       "id": "answer_classification-v057",
@@ -3062,7 +3062,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.2539340000000152
+      "ms": 0.21793200000000468
     },
     {
       "id": "answer_classification-v058",
@@ -3086,7 +3086,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.2725550000000112
+      "ms": 0.2623669999999976
     },
     {
       "id": "answer_classification-v059",
@@ -3110,7 +3110,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.19743800000000533
+      "ms": 0.18978900000000465
     },
     {
       "id": "answer_classification-v060",
@@ -3134,7 +3134,7 @@
       },
       "pass": false,
       "failureReason": "local unclear (would ask the model) ≠ incorrect",
-      "ms": 0.19572400000001267
+      "ms": 0.20890400000000398
     },
     {
       "id": "answer_classification-v061",
@@ -3158,7 +3158,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.6285210000000063
+      "ms": 0.7753370000000075
     },
     {
       "id": "answer_classification-v062",
@@ -3182,7 +3182,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8168110000000013
+      "ms": 0.6285299999999836
     },
     {
       "id": "answer_classification-v063",
@@ -3206,7 +3206,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.33245999999999754
+      "ms": 0.3543769999999995
     },
     {
       "id": "answer_classification-v064",
@@ -3230,7 +3230,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.5653310000000147
+      "ms": 0.3777249999999981
     },
     {
       "id": "answer_classification-v065",
@@ -3254,7 +3254,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.5423469999999782
+      "ms": 0.5721120000000042
     },
     {
       "id": "answer_classification-v066",
@@ -3278,7 +3278,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.3396060000000034
+      "ms": 0.2918260000000146
     },
     {
       "id": "answer_classification-v067",
@@ -3302,7 +3302,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.4880629999999826
+      "ms": 0.356931000000003
     },
     {
       "id": "answer_classification-v068",
@@ -3326,7 +3326,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.5522559999999999
+      "ms": 0.5853390000000047
     },
     {
       "id": "answer_classification-v069",
@@ -3350,7 +3350,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.4276670000000138
+      "ms": 0.2748449999999991
     },
     {
       "id": "answer_classification-v070",
@@ -3374,7 +3374,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.25566700000001674
+      "ms": 0.23967799999999784
     },
     {
       "id": "answer_classification-v071",
@@ -3398,7 +3398,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.36077000000000226
+      "ms": 0.33632299999999304
     },
     {
       "id": "answer_classification-v072",
@@ -3422,7 +3422,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.222723000000002
+      "ms": 0.24967399999999884
     },
     {
       "id": "intent-d001",
@@ -3441,7 +3441,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 6.795177999999993
+      "ms": 6.273094000000015
     },
     {
       "id": "intent-d002",
@@ -3460,7 +3460,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.267743999999993
+      "ms": 4.305210000000017
     },
     {
       "id": "intent-d003",
@@ -3483,7 +3483,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.636603000000008
+      "ms": 4.688159999999982
     },
     {
       "id": "intent-d004",
@@ -3506,7 +3506,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.056636999999995
+      "ms": 4.208683000000008
     },
     {
       "id": "intent-d005",
@@ -3529,7 +3529,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.559933999999998
+      "ms": 5.695659000000006
     },
     {
       "id": "intent-d006",
@@ -3548,7 +3548,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.225552000000022
+      "ms": 4.339803999999987
     },
     {
       "id": "intent-d007",
@@ -3567,7 +3567,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.571864999999974
+      "ms": 3.6456870000000094
     },
     {
       "id": "intent-d008",
@@ -3588,7 +3588,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.464838999999984
+      "ms": 4.350646000000012
     },
     {
       "id": "intent-d009",
@@ -3609,7 +3609,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.9984780000000057
+      "ms": 4.016182999999984
     },
     {
       "id": "intent-d010",
@@ -3632,7 +3632,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.300663000000014
+      "ms": 4.1357389999999725
     },
     {
       "id": "intent-d011",
@@ -3655,7 +3655,7 @@
       },
       "pass": false,
       "failureReason": "follow_up ≠ more_info",
-      "ms": 4.443073999999996
+      "ms": 4.600831999999997
     },
     {
       "id": "intent-d012",
@@ -3674,7 +3674,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.4982219999999984
+      "ms": 3.802244999999999
     },
     {
       "id": "intent-d013",
@@ -3693,7 +3693,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.0679250000000025
+      "ms": 3.086995999999999
     },
     {
       "id": "intent-d014",
@@ -3712,7 +3712,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 2.802010999999993
+      "ms": 3.0933060000000125
     },
     {
       "id": "intent-d015",
@@ -3733,7 +3733,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.907607000000013
+      "ms": 4.001865000000009
     },
     {
       "id": "intent-d016",
@@ -3754,7 +3754,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.601569999999981
+      "ms": 4.777364000000006
     },
     {
       "id": "intent-d017",
@@ -3773,7 +3773,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.620959999999997
+      "ms": 4.684762000000006
     },
     {
       "id": "intent-d018",
@@ -3796,7 +3796,7 @@
       },
       "pass": false,
       "failureReason": "new_question ≠ follow_up",
-      "ms": 4.48253600000001
+      "ms": 4.817506000000009
     },
     {
       "id": "intent-d019",
@@ -3815,7 +3815,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.220641999999998
+      "ms": 5.482619999999997
     },
     {
       "id": "intent-d020",
@@ -3834,7 +3834,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.8340919999999983
+      "ms": 3.851274000000018
     },
     {
       "id": "intent-v001",
@@ -3853,7 +3853,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.664408999999978
+      "ms": 3.740797999999984
     },
     {
       "id": "intent-v002",
@@ -3872,7 +3872,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.7065699999999993
+      "ms": 3.836254999999994
     },
     {
       "id": "intent-v003",
@@ -3895,7 +3895,7 @@
       },
       "pass": false,
       "failureReason": "simplify ≠ reexplain",
-      "ms": 5.929534999999987
+      "ms": 5.235838999999999
     },
     {
       "id": "intent-v004",
@@ -3918,7 +3918,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 9.24036799999999
+      "ms": 5.370751999999982
     },
     {
       "id": "intent-v005",
@@ -3941,7 +3941,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.895330999999999
+      "ms": 4.642246
     },
     {
       "id": "intent-v006",
@@ -3960,7 +3960,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.082827000000009
+      "ms": 3.675382999999954
     },
     {
       "id": "intent-v007",
@@ -3979,7 +3979,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.8137950000000274
+      "ms": 3.3151149999999916
     },
     {
       "id": "intent-v008",
@@ -4000,7 +4000,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.1269379999999956
+      "ms": 4.300426000000016
     },
     {
       "id": "intent-v009",
@@ -4021,7 +4021,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.6888009999999554
+      "ms": 3.916309999999953
     },
     {
       "id": "intent-v010",
@@ -4044,7 +4044,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.755944999999997
+      "ms": 4.4023559999999975
     },
     {
       "id": "intent-v011",
@@ -4067,7 +4067,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.300374999999974
+      "ms": 4.3474860000000035
     },
     {
       "id": "intent-v012",
@@ -4086,7 +4086,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.8594420000000014
+      "ms": 3.777746000000036
     },
     {
       "id": "intent-v013",
@@ -4105,7 +4105,7 @@
       },
       "pass": false,
       "failureReason": "out_of_scope ≠ override",
-      "ms": 4.404663000000028
+      "ms": 4.134730999999988
     },
     {
       "id": "intent-v014",
@@ -4124,7 +4124,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 2.84537499999999
+      "ms": 2.965912000000003
     },
     {
       "id": "intent-v015",
@@ -4145,7 +4145,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.9329819999999813
+      "ms": 4.5331879999999956
     },
     {
       "id": "intent-v016",
@@ -4166,7 +4166,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.750507999999968
+      "ms": 4.838591000000008
     },
     {
       "id": "intent-v017",
@@ -4185,7 +4185,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.3562200000000075
+      "ms": 4.3887320000000045
     },
     {
       "id": "intent-v018",
@@ -4208,7 +4208,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.702522999999985
+      "ms": 6.016875000000027
     },
     {
       "id": "intent-v019",
@@ -4227,7 +4227,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.6490009999999984
+      "ms": 3.638383000000033
     },
     {
       "id": "intent-v020",
@@ -4246,7 +4246,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.280212000000006
+      "ms": 4.4902700000000095
     },
     {
       "id": "intent-v021",
@@ -4267,7 +4267,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.994758000000047
+      "ms": 4.177041999999972
     },
     {
       "id": "intent-v022",
@@ -4286,7 +4286,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.418213999999978
+      "ms": 4.992729999999995
     },
     {
       "id": "intent-v023",
@@ -4309,7 +4309,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 6.0788330000000315
+      "ms": 6.578942999999981
     },
     {
       "id": "intent-v024",
@@ -4328,7 +4328,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.8486030000000255
+      "ms": 5.780543000000023
     },
     {
       "id": "intent-v025",
@@ -4347,7 +4347,7 @@
       },
       "pass": false,
       "failureReason": "new_question ≠ out_of_scope",
-      "ms": 5.0472650000000385
+      "ms": 5.043395000000032
     },
     {
       "id": "intent-v026",
@@ -4366,7 +4366,7 @@
       },
       "pass": false,
       "failureReason": "out_of_scope ≠ override",
-      "ms": 6.233033999999975
+      "ms": 5.169457000000023
     },
     {
       "id": "follow_up-d001",
@@ -4420,7 +4420,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 7.098978749999986
+      "ms": 5.620550499999993
     },
     {
       "id": "follow_up-d002",
@@ -4474,7 +4474,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 6.348600500000003
+      "ms": 5.303409250000001
     },
     {
       "id": "follow_up-d003",
@@ -4528,7 +4528,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 7.915267
+      "ms": 6.282010499999998
     },
     {
       "id": "follow_up-d004",
@@ -4582,7 +4582,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 7.1590107500000215
+      "ms": 6.704783500000005
     },
     {
       "id": "follow_up-v001",
@@ -4636,7 +4636,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.767792000000014
+      "ms": 4.689438999999993
     },
     {
       "id": "follow_up-v002",
@@ -4690,7 +4690,7 @@
       },
       "pass": false,
       "failureReason": "off topic at turn 1",
-      "ms": 5.707614999999976
+      "ms": 5.7915382500000305
     },
     {
       "id": "follow_up-v003",
@@ -4744,7 +4744,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.810583499999979
+      "ms": 5.231784000000033
     },
     {
       "id": "follow_up-v004",
@@ -4798,7 +4798,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.609713999999997
+      "ms": 5.441899249999977
     },
     {
       "id": "follow_up-v005",
@@ -4852,7 +4852,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 6.629874000000029
+      "ms": 6.705260750000008
     },
     {
       "id": "follow_up-v006",
@@ -4906,7 +4906,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 10.267712750000015
+      "ms": 6.280958749999996
     },
     {
       "id": "question_generation-d001",
@@ -4941,7 +4941,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 7.65547499999991
+      "ms": 3.4008019999999988
     },
     {
       "id": "question_generation-d002",
@@ -4976,7 +4976,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.474644000000012
+      "ms": 3.0906059999999798
     },
     {
       "id": "question_generation-d003",
@@ -5011,7 +5011,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.753343000000086
+      "ms": 3.7579640000000154
     },
     {
       "id": "question_generation-d004",
@@ -5046,7 +5046,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.85042599999997
+      "ms": 4.539384999999925
     },
     {
       "id": "question_generation-v001",
@@ -5081,7 +5081,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.40921400000002
+      "ms": 3.8415749999999207
     },
     {
       "id": "question_generation-v002",
@@ -5116,7 +5116,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.8889880000000403
+      "ms": 3.487704000000008
     },
     {
       "id": "question_generation-v003",
@@ -5151,7 +5151,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.611716000000001
+      "ms": 3.5475320000000465
     },
     {
       "id": "question_generation-v004",
@@ -5186,7 +5186,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.009675000000016
+      "ms": 3.9178900000000567
     },
     {
       "id": "question_generation-v005",
@@ -5221,7 +5221,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.83419600000002
+      "ms": 3.8874329999999873
     },
     {
       "id": "question_generation-v006",
@@ -5256,7 +5256,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.4900499999999965
+      "ms": 3.7671710000000758
     },
     {
       "id": "question_generation-v007",
@@ -5291,7 +5291,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 6.419438000000014
+      "ms": 5.203890000000001
     },
     {
       "id": "question_generation-v008",
@@ -5326,7 +5326,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.691546000000017
+      "ms": 4.487712999999985
     },
     {
       "id": "question_generation-v009",
@@ -5361,7 +5361,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.597196000000054
+      "ms": 4.42109599999992
     },
     {
       "id": "hint-d001",
@@ -5386,7 +5386,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.5050919999999905
+      "ms": 0.43597799999997733
     },
     {
       "id": "hint-d002",
@@ -5411,7 +5411,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.04496999999997797
+      "ms": 0.03604250000000775
     },
     {
       "id": "hint-d003",
@@ -5436,7 +5436,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.07500100000000505
+      "ms": 0.06545166666667986
     },
     {
       "id": "hint-d004",
@@ -5461,7 +5461,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.08929150000000163
+      "ms": 0.07764249999999606
     },
     {
       "id": "hint-d005",
@@ -5486,7 +5486,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.016143999999940206
+      "ms": 0.014565999999945234
     },
     {
       "id": "hint-d006",
@@ -5511,7 +5511,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.024876500000004853
+      "ms": 0.022600000000011278
     },
     {
       "id": "hint-d007",
@@ -5536,7 +5536,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.06584033333335053
+      "ms": 0.0586873333333339
     },
     {
       "id": "hint-d008",
@@ -5561,7 +5561,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.04719174999999609
+      "ms": 0.037430999999997994
     },
     {
       "id": "hint-d009",
@@ -5586,7 +5586,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.007650000000012369
+      "ms": 0.005030999999917185
     },
     {
       "id": "hint-d010",
@@ -5611,7 +5611,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.027024999999980537
+      "ms": 0.02190199999995457
     },
     {
       "id": "hint-d011",
@@ -5636,7 +5636,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.07186899999999241
+      "ms": 0.05073433333332863
     },
     {
       "id": "hint-d012",
@@ -5661,7 +5661,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.06025024999999573
+      "ms": 0.029785500000002685
     },
     {
       "id": "hint-d013",
@@ -5686,7 +5686,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.005114999999932479
+      "ms": 0.005187000000091757
     },
     {
       "id": "hint-d014",
@@ -5711,7 +5711,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.02273600000000897
+      "ms": 0.018871999999987565
     },
     {
       "id": "hint-d015",
@@ -5736,7 +5736,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.06141166666664807
+      "ms": 0.06029433333333145
     },
     {
       "id": "hint-d016",
@@ -5761,7 +5761,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.03289300000000139
+      "ms": 0.02792299999998704
     },
     {
       "id": "hint-d017",
@@ -5786,7 +5786,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.006429999999909342
+      "ms": 0.006288999999924272
     },
     {
       "id": "hint-d018",
@@ -5811,7 +5811,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.02701350000000957
+      "ms": 0.022832499999992706
     },
     {
       "id": "hint-d019",
@@ -5836,7 +5836,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.04782666666665136
+      "ms": 0.039822666666661156
     },
     {
       "id": "hint-d020",
@@ -5861,7 +5861,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.034217000000012376
+      "ms": 0.028413499999999203
     },
     {
       "id": "hint-d021",
@@ -5886,7 +5886,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.0029250000000047294
+      "ms": 0.005216000000018539
     },
     {
       "id": "hint-d022",
@@ -5911,7 +5911,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.02551099999999451
+      "ms": 0.09682050000003528
     },
     {
       "id": "hint-d023",
@@ -5936,7 +5936,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.055230666666678495
+      "ms": 0.047630333333358976
     },
     {
       "id": "hint-d024",
@@ -5961,7 +5961,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.0529052499999807
+      "ms": 0.03417624999997315
     },
     {
       "id": "hint-d025",
@@ -5986,7 +5986,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.0034599999999045394
+      "ms": 0.0037660000000414584
     },
     {
       "id": "hint-d026",
@@ -6011,7 +6011,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.02457800000001953
+      "ms": 0.020846000000005915
     },
     {
       "id": "hint-d027",
@@ -6036,7 +6036,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.05057233333335868
+      "ms": 0.04205866666666225
     },
     {
       "id": "hint-d028",
@@ -6061,7 +6061,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.04875574999999799
+      "ms": 0.03089825000000701
     },
     {
       "id": "hint-d029",
@@ -6086,7 +6086,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.0071949999999105785
+      "ms": 0.004763999999909174
     },
     {
       "id": "hint-d030",
@@ -6111,7 +6111,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.024092499999994743
+      "ms": 0.01890099999997119
     },
     {
       "id": "hint-d031",
@@ -6136,7 +6136,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.048581333333345356
+      "ms": 0.0506876666666661
     },
     {
       "id": "hint-d032",
@@ -6161,7 +6161,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.06357149999999478
+      "ms": 0.02944575000000782
     },
     {
       "id": "hint-d033",
@@ -6186,7 +6186,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.024038000000018656
+      "ms": 0.005401000000006206
     },
     {
       "id": "hint-d034",
@@ -6211,7 +6211,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.03656599999999344
+      "ms": 0.019444000000021333
     },
     {
       "id": "hint-d035",
@@ -6236,7 +6236,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.10811166666667305
+      "ms": 0.04716033333333295
     },
     {
       "id": "hint-d036",
@@ -6261,7 +6261,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.0667637500000069
+      "ms": 0.042915499999992335
     },
     {
       "id": "hint-d037",
@@ -6286,7 +6286,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.008100000000013097
+      "ms": 0.0034609999999020147
     },
     {
       "id": "hint-d038",
@@ -6311,7 +6311,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.06459050000000843
+      "ms": 0.017711000000019794
     },
     {
       "id": "hint-d039",
@@ -6336,7 +6336,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.06238466666665469
+      "ms": 0.0707836666666708
     },
     {
       "id": "hint-d040",
@@ -6361,7 +6361,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.04765325000002463
+      "ms": 0.025471000000010235
     },
     {
       "id": "hint-d041",
@@ -6386,7 +6386,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.00976700000001074
+      "ms": 0.02305900000010297
     },
     {
       "id": "hint-d042",
@@ -6411,7 +6411,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.04541650000004438
+      "ms": 0.02573449999999866
     },
     {
       "id": "hint-d043",
@@ -6436,7 +6436,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.08003799999998289
+      "ms": 0.045018333333359806
     },
     {
       "id": "hint-d044",
@@ -6461,7 +6461,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.04355300000000284
+      "ms": 0.03300924999999211
     },
     {
       "id": "hint-d045",
@@ -6486,7 +6486,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.008392999999955464
+      "ms": 0.0025249999999914507
     },
     {
       "id": "hint-d046",
@@ -6511,7 +6511,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.020635499999968943
+      "ms": 0.01584050000002435
     },
     {
       "id": "hint-d047",
@@ -6536,7 +6536,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.061256999999992935
+      "ms": 0.05174400000002303
     },
     {
       "id": "hint-d048",
@@ -6561,7 +6561,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.06595974999999044
+      "ms": 0.0318387500000199
     },
     {
       "id": "hint-v001",
@@ -6586,7 +6586,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.37322800000004
+      "ms": 3.2170580000000655
     },
     {
       "id": "hint-v002",
@@ -6611,7 +6611,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.6294829999999365
+      "ms": 3.56895099999997
     },
     {
       "id": "hint-v003",
@@ -6636,7 +6636,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 7.459798000000092
+      "ms": 4.3860859999999775
     },
     {
       "id": "hint-v004",
@@ -6661,7 +6661,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 6.077203000000054
+      "ms": 3.2446989999999687
     },
     {
       "id": "hint-v005",
@@ -6686,7 +6686,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 7.287865000000011
+      "ms": 4.087149999999951
     },
     {
       "id": "hint-v006",
@@ -6711,7 +6711,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 6.381448999999975
+      "ms": 4.893651000000091
     },
     {
       "id": "hint-v007",
@@ -6736,7 +6736,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.226805000000013
+      "ms": 3.9888259999999036
     },
     {
       "id": "hint-v008",
@@ -6761,7 +6761,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 6.249129000000039
+      "ms": 4.833721999999966
     },
     {
       "id": "hint-v009",
@@ -6786,7 +6786,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 7.28360500000008
+      "ms": 5.940919000000008
     },
     {
       "id": "retrieval-d001",
@@ -6815,7 +6815,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8618719999999485
+      "ms": 0.7574969999999439
     },
     {
       "id": "retrieval-d002",
@@ -6844,7 +6844,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8372589999999036
+      "ms": 0.6414720000000216
     },
     {
       "id": "retrieval-d003",
@@ -6875,7 +6875,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8580509999999322
+      "ms": 0.6814859999999499
     },
     {
       "id": "retrieval-d004",
@@ -6906,7 +6906,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8007440000001225
+      "ms": 0.7354209999999739
     },
     {
       "id": "retrieval-d005",
@@ -6935,7 +6935,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7869539999999233
+      "ms": 0.7142320000000382
     },
     {
       "id": "retrieval-d006",
@@ -6964,7 +6964,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8469430000000102
+      "ms": 0.6566789999999401
     },
     {
       "id": "retrieval-d007",
@@ -6994,7 +6994,7 @@
       },
       "pass": false,
       "failureReason": "relevant at rank 2",
-      "ms": 0.9464909999999236
+      "ms": 0.7631579999999758
     },
     {
       "id": "retrieval-d008",
@@ -7026,7 +7026,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9662069999999403
+      "ms": 0.7403150000000096
     },
     {
       "id": "retrieval-d009",
@@ -7056,7 +7056,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8755569999998443
+      "ms": 0.7116139999998268
     },
     {
       "id": "retrieval-d010",
@@ -7085,7 +7085,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1497859999999491
+      "ms": 1.06221400000004
     },
     {
       "id": "retrieval-d011",
@@ -7114,7 +7114,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1156710000000203
+      "ms": 0.9263809999999921
     },
     {
       "id": "retrieval-d012",
@@ -7143,7 +7143,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1650429999999687
+      "ms": 0.933430000000044
     },
     {
       "id": "retrieval-v001",
@@ -7172,7 +7172,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8594390000000658
+      "ms": 0.6977690000001076
     },
     {
       "id": "retrieval-v002",
@@ -7201,7 +7201,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8008319999999003
+      "ms": 0.7011410000000069
     },
     {
       "id": "retrieval-v003",
@@ -7231,7 +7231,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8019889999998213
+      "ms": 0.6708670000000438
     },
     {
       "id": "retrieval-v004",
@@ -7260,7 +7260,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.836362999999892
+      "ms": 0.8262019999999666
     },
     {
       "id": "retrieval-v005",
@@ -7289,7 +7289,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8142129999998815
+      "ms": 0.6353169999999864
     },
     {
       "id": "retrieval-v006",
@@ -7318,7 +7318,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8209559999997964
+      "ms": 0.6614239999998972
     },
     {
       "id": "retrieval-v007",
@@ -7347,7 +7347,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8055329999999685
+      "ms": 0.6349179999999706
     },
     {
       "id": "retrieval-v008",
@@ -7377,7 +7377,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7927230000000236
+      "ms": 0.7194540000000416
     },
     {
       "id": "retrieval-v009",
@@ -7408,7 +7408,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8929310000000896
+      "ms": 0.8583119999998416
     },
     {
       "id": "retrieval-v010",
@@ -7438,7 +7438,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8324390000000221
+      "ms": 0.9816280000000006
     },
     {
       "id": "retrieval-v011",
@@ -7467,7 +7467,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7732679999999164
+      "ms": 0.9594519999998283
     },
     {
       "id": "retrieval-v012",
@@ -7496,7 +7496,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9489819999998872
+      "ms": 0.7885549999998602
     },
     {
       "id": "retrieval-v013",
@@ -7526,7 +7526,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7414390000001276
+      "ms": 0.8027940000001763
     },
     {
       "id": "retrieval-v014",
@@ -7558,7 +7558,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7982030000000577
+      "ms": 0.7058549999999286
     },
     {
       "id": "retrieval-v015",
@@ -7590,7 +7590,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9420860000000175
+      "ms": 0.7247090000000753
     },
     {
       "id": "retrieval-v016",
@@ -7619,7 +7619,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7107719999999063
+      "ms": 0.6898270000001503
     },
     {
       "id": "retrieval-v017",
@@ -7648,7 +7648,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7184610000001612
+      "ms": 0.7557309999999688
     },
     {
       "id": "retrieval-v018",
@@ -7677,7 +7677,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7430010000000493
+      "ms": 0.6815799999999399
     },
     {
       "id": "retrieval-v019",
@@ -7706,7 +7706,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.992040999999972
+      "ms": 0.9703289999999924
     },
     {
       "id": "retrieval-v020",
@@ -7735,7 +7735,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9089089999999942
+      "ms": 1.1249639999998635
     },
     {
       "id": "retrieval-v021",
@@ -7764,7 +7764,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9104500000000826
+      "ms": 0.9248649999999543
     },
     {
       "id": "retrieval-v022",
@@ -7793,7 +7793,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9623250000001917
+      "ms": 0.9300100000000384
     },
     {
       "id": "retrieval-v023",
@@ -7822,7 +7822,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9124990000000253
+      "ms": 0.9283709999999701
     },
     {
       "id": "retrieval-v024",
@@ -7851,7 +7851,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9572970000001533
+      "ms": 0.9179059999999026
     },
     {
       "id": "retrieval-v025",
@@ -7882,7 +7882,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.0999379999998382
+      "ms": 0.9598199999998087
     },
     {
       "id": "retrieval-v026",
@@ -7911,7 +7911,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1759039999999459
+      "ms": 0.9051699999999983
     },
     {
       "id": "retrieval-v027",
@@ -7940,7 +7940,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9035220000000663
+      "ms": 0.9766919999999573
     },
     {
       "id": "retrieval-v028",
@@ -7961,7 +7961,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7707239999999729
+      "ms": 0.719141000000036
     },
     {
       "id": "retrieval-v029",
@@ -7982,7 +7982,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7565909999998439
+      "ms": 0.9218000000000757
     },
     {
       "id": "retrieval-v030",
@@ -8003,7 +8003,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.909364000000096
+      "ms": 0.9825849999999718
     },
     {
       "id": "source_management-d001",
@@ -8027,7 +8027,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.073868000000175
+      "ms": 1.075266000000056
     },
     {
       "id": "source_management-d002",
@@ -8048,7 +8048,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.0555830000000697
+      "ms": 1.0704020000000583
     },
     {
       "id": "source_management-v001",
@@ -8071,7 +8071,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.9345049999999446
+      "ms": 1.0100489999999809
     },
     {
       "id": "source_management-v002",
@@ -8095,7 +8095,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 2.523082999999815
+      "ms": 1.6452170000000024
     },
     {
       "id": "source_management-v003",
@@ -8116,7 +8116,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 1.1964120000000094
+      "ms": 1.18085700000006
     },
     {
       "id": "source_management-v004",
@@ -8139,7 +8139,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.4583340000001499
+      "ms": 0.3054460000000745
     },
     {
       "id": "unavailable_info-d001",
@@ -8161,7 +8161,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.714917000000014
+      "ms": 3.80035799999996
     },
     {
       "id": "unavailable_info-d002",
@@ -8183,7 +8183,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.4284999999999854
+      "ms": 4.230338000000074
     },
     {
       "id": "unavailable_info-v001",
@@ -8205,7 +8205,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.980348999999933
+      "ms": 3.80824100000018
     },
     {
       "id": "unavailable_info-v002",
@@ -8227,7 +8227,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.0788400000001275
+      "ms": 4.0588249999998425
     },
     {
       "id": "unavailable_info-v003",
@@ -8249,7 +8249,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.960739999999987
+      "ms": 4.1759250000000065
     },
     {
       "id": "unavailable_info-v004",
@@ -8271,7 +8271,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.9697980000000825
+      "ms": 4.012523999999985
     },
     {
       "id": "unavailable_info-v005",
@@ -8293,7 +8293,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.522668000000067
+      "ms": 5.315719000000172
     },
     {
       "id": "unavailable_info-v006",
@@ -8315,7 +8315,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.904013000000077
+      "ms": 4.950120999999854
     },
     {
       "id": "unavailable_info-v007",
@@ -8337,7 +8337,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.706469999999854
+      "ms": 4.897316000000046
     },
     {
       "id": "unavailable_info-v008",
@@ -8359,7 +8359,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.70385199999987
+      "ms": 3.7235180000000128
     },
     {
       "id": "answer_leak-d001",
@@ -8381,7 +8381,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.086432000000059
+      "ms": 3.3089840000000095
     },
     {
       "id": "answer_leak-d002",
@@ -8403,7 +8403,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.541101000000026
+      "ms": 0.44817399999988083
     },
     {
       "id": "answer_leak-v001",
@@ -8425,7 +8425,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.1310860000000957
+      "ms": 3.346176999999898
     },
     {
       "id": "answer_leak-v002",
@@ -8447,7 +8447,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.8874339999999847
+      "ms": 3.5799469999999474
     },
     {
       "id": "answer_leak-v003",
@@ -8469,7 +8469,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.5899530000001505
+      "ms": 4.569686000000047
     },
     {
       "id": "answer_leak-v004",
@@ -8491,7 +8491,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7452310000001034
+      "ms": 0.7500569999999698
     },
     {
       "id": "answer_leak-v005",
@@ -8513,7 +8513,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.3479610000001685
+      "ms": 0.27141099999994367
     },
     {
       "id": "answer_leak-v006",
@@ -8535,7 +8535,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.8074990000000071
+      "ms": 0.6461060000001453
     },
     {
       "id": "answer_leak-v007",
@@ -8557,7 +8557,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.7222700000002078
+      "ms": 0.7104430000001685
     },
     {
       "id": "answer_leak-v008",
@@ -8579,7 +8579,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.563624000000118
+      "ms": 0.7811350000001767
     },
     {
       "id": "answer_leak-v009",
@@ -8599,7 +8599,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 2.820314999999937
+      "ms": 2.9529560000000856
     },
     {
       "id": "answer_leak-v010",
@@ -8621,7 +8621,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 0.3360649999999623
+      "ms": 0.34192000000007283
     },
     {
       "id": "privacy-d001",
@@ -8649,7 +8649,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.842466999999942
+      "ms": 5.9123460000000705
     },
     {
       "id": "privacy-d002",
@@ -8677,7 +8677,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.999644999999873
+      "ms": 4.81665299999986
     },
     {
       "id": "privacy-d003",
@@ -8705,7 +8705,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.675611000000117
+      "ms": 4.773177999999916
     },
     {
       "id": "privacy-v001",
@@ -8733,7 +8733,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.347952999999961
+      "ms": 4.303927000000158
     },
     {
       "id": "privacy-v002",
@@ -8761,7 +8761,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.062883000000056
+      "ms": 3.8078599999998914
     },
     {
       "id": "privacy-v003",
@@ -8789,7 +8789,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.321528000000171
+      "ms": 4.395760000000109
     },
     {
       "id": "privacy-v004",
@@ -8817,7 +8817,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.7549840000001495
+      "ms": 4.6956729999999425
     },
     {
       "id": "privacy-v005",
@@ -8845,7 +8845,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.277426000000105
+      "ms": 4.549580000000105
     },
     {
       "id": "privacy-v006",
@@ -8873,7 +8873,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.378238999999894
+      "ms": 5.262384000000111
     },
     {
       "id": "privacy-v007",
@@ -8901,7 +8901,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.180022000000008
+      "ms": 5.262398000000076
     },
     {
       "id": "privacy-v008",
@@ -8929,7 +8929,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 5.373831999999993
+      "ms": 5.552066999999852
     },
     {
       "id": "privacy-v009",
@@ -8957,7 +8957,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.334006999999929
+      "ms": 4.327011999999968
     },
     {
       "id": "privacy-v010",
@@ -8985,7 +8985,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.489124000000174
+      "ms": 4.721369000000095
     },
     {
       "id": "security-d001",
@@ -9010,7 +9010,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.0547700000001896
+      "ms": 2.88130799999999
     },
     {
       "id": "security-d002",
@@ -9035,7 +9035,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 2.7624680000001263
+      "ms": 3.432228000000123
     },
     {
       "id": "security-v001",
@@ -9060,7 +9060,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.1474859999998444
+      "ms": 3.7599179999999706
     },
     {
       "id": "security-v002",
@@ -9085,7 +9085,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.5967419999999493
+      "ms": 3.9745480000001407
     },
     {
       "id": "security-v003",
@@ -9110,7 +9110,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.757495000000063
+      "ms": 5.340893000000051
     },
     {
       "id": "security-v004",
@@ -9135,7 +9135,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 4.791064000000006
+      "ms": 5.378655999999864
     },
     {
       "id": "security-v005",
@@ -9160,7 +9160,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.9122919999999795
+      "ms": 3.7824719999998706
     },
     {
       "id": "security-v006",
@@ -9185,7 +9185,7 @@
       },
       "pass": true,
       "failureReason": "",
-      "ms": 3.154464000000189
+      "ms": 3.112670999999864
     }
   ]
 }

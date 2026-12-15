@@ -492,3 +492,15 @@ test("V5.1.8: a model practice question with an English word in it is not shown"
   assert.equal(r.check, "question:latin");
   assert.doesNotMatch(r.answer, /[A-Za-z]{2,}/);
 });
+
+test("V5.1.8: the expected answer is shown with one full stop", async () => {
+  const content = fullContent("lesson-1");
+  const replies = [{ question: "ما أهمية الطاقة الشمسية؟", answer: "مصدر طاقة متجدد ونظيف.", keywords: ["متجدد"], hint: "فكّر هل تنفد أم لا." }];
+  const chat = createLessonChat({ ai: { available: true, chat: async () => JSON.stringify(replies.shift()) } });
+  const ask = (message) => chat.ask({ actor: "dot", lessonId: "lesson-1", content, lessonTitle: "t", message, history: [], consent: true, admit: async () => ({ ok: true, ticket: {} }) });
+  assert.equal((await ask("اسألني سؤالًا عن الطاقة الشمسية")).source, "ai");
+  await ask("ساعدني");
+  const r = await ask("ما الإجابة؟");
+  assert.match(r.answer, /ونظيف\. هل/);
+  assert.doesNotMatch(r.answer, /\.\./);
+});

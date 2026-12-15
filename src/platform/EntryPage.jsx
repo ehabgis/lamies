@@ -46,7 +46,7 @@ import AppBar from "./AppBar";
 import { ChangePasswordDialog } from "./PasswordChange";
 import { readAchievements, JOURNEYS } from "./achievements";
 import { LESSONS_HREF } from "./links";
-import { openStudentLearning } from "./startStudent";
+import { openStudentLearning, resumeStudentLesson } from "./startStudent";
 import { DEFAULT_CURRICULUM } from "./defaultCurriculum";
 import { returnAfterSignIn } from "./signInReturn";
 
@@ -126,7 +126,8 @@ export default function EntryPage() {
     try {
       const result = await api(`/auth/${mode}`, { method: "POST", body });
       setUser(result.user);
-      // A student goes straight into their unit (V5.1.1); others to their page.
+      // A student chooses grade, term, unit and lesson in «رحلتي» (V5.1.8);
+      // others go to their page.
       const back = returnAfterSignIn(result.user, returnTo.current);
       returnTo.current = null;
       navigate(
@@ -377,9 +378,9 @@ export default function EntryPage() {
                   onClick={
                     user?.role === "student"
                       ? (e) => {
-                          // The same start as «أكمل التعلّم»: the saved lesson, or the unit's first.
+                          // An explicit «resume»: the saved lesson in their grade, else «رحلتي».
                           e.preventDefault();
-                          openStudentLearning(user, setUser).then((href) => navigate(href));
+                          resumeStudentLesson(user).then((href) => navigate(href));
                         }
                       : enter(progress.lesson.href)
                   }

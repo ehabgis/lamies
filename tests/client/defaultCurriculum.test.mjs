@@ -76,10 +76,17 @@ test("enrollment checks need the whole stage › grade › term › year chain",
   assert(!enrollmentInCatalog(null, byId));
 });
 
-test("login, sign-up, «أكمل التعلّم» and «الدرس الحالي» use the same start; other roles keep their pages", () => {
+test("V5.1.8: login, sign-up and «أكمل التعلّم» open «رحلتي» (grade → term → unit → lesson); only an explicit button resumes a lesson", () => {
   const entry = readFileSync(new URL("../../src/platform/EntryPage.jsx", import.meta.url), "utf8");
-  assert.equal((entry.match(/openStudentLearning\(/g) || []).length, 3, "auth (login + sign-up), continue, current lesson");
+  assert.equal((entry.match(/openStudentLearning\(/g) || []).length, 2, "auth (login + sign-up), continue");
+  assert.equal((entry.match(/resumeStudentLesson\(/g) || []).length, 1, "«الدرس الحالي» only");
   assert.match(entry, /const HOME_OF = \{ student: "\/journey", parent: "\/parent" \}/);
+  const start = readFileSync(new URL("../../src/platform/startStudent.js", import.meta.url), "utf8");
+  assert.match(start, /export async function openStudentLearning\(\) \{\n  return "\/journey";\n\}/);
+  assert.doesNotMatch(start, /"\/enrollment"/, "no enrollment is saved on the student's behalf");
   const journey = readFileSync(new URL("../../src/platform/JourneyPage.jsx", import.meta.url), "utf8");
-  assert.match(journey, /studentStart\(/);
+  assert.doesNotMatch(journey, /studentStart\(/);
+  // The only enrollment write is the student's own choice (saveEnrollment).
+  assert.equal((journey.match(/"\/enrollment"/g) || []).length, 1);
+  assert.match(journey, /setStep\(0\);\n        \} else \{/, "a saved grade and term open on the first step, chosen");
 });

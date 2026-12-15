@@ -72,6 +72,6 @@ Turso (libSQL): الحسابات والتقدم والدروس وجدول ai_usa
 
 ## 6. التحقق
 
-- `npm test`: 324/324. مجموعة الاختبار: 359 حالة (تطوير 169، تحقق 190) في `docs/research/SMART_TUTOR_BENCHMARK.json`.
+- `npm test`: 325/325. مجموعة الاختبار: 359 حالة (تطوير 169، تحقق 190) في `docs/research/SMART_TUTOR_BENCHMARK.json`.
 - النتائج التفصيلية: `docs/research/SMART_TUTOR_VALIDATION_RESULTS.xlsx` والتقرير الأكاديمي.
 - الحدود: `docs/SMART_TUTOR_LIMITATIONS_AR.md`.

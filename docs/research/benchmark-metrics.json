@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "LAMIES smart teacher benchmark V5.1.8",
-    "generatedAt": "2026-12-14T20:44:38.353Z",
-    "codeCommit": "82e6751e8598b355ba84b82abb3bf085dfc23a06",
+    "generatedAt": "2026-12-15T14:44:46.173Z",
+    "codeCommit": "a7085879a38fc227d76e82a5330d8a13ae27a52c",
     "workingTreeNote": "the commit the cases ran on; uncommitted changes, if any, are part of the run",
     "rulesVersion": "map-read-5.1.8",
     "path": "local: rules, prepared replies and keyword retrieval; no language model was called",
@@ -159,20 +159,20 @@
       "note": "local processing time in this container (no network, no model); not the time a student waits",
       "answerClassification": {
         "n": 70,
-        "meanMs": 0.896,
-        "medianMs": 0.418,
-        "p95Ms": 1.188
+        "meanMs": 0.796,
+        "medianMs": 0.389,
+        "p95Ms": 1.025
       },
       "chat": {
         "n": 31,
-        "meanMs": 4.721,
-        "medianMs": 4.483,
-        "p95Ms": 7.159
+        "meanMs": 4.568,
+        "medianMs": 4.351,
+        "p95Ms": 6.282
       },
       "retrieval": {
         "n": 12,
-        "meanMs": 0.934,
-        "medianMs": 0.862,
+        "meanMs": 0.777,
+        "medianMs": 0.735,
         "p95Ms": null,
         "p95Note": "fewer than 20 samples"
       }
@@ -324,21 +324,21 @@
       "note": "local processing time in this container (no network, no model); not the time a student waits",
       "answerClassification": {
         "n": 72,
-        "meanMs": 0.417,
-        "medianMs": 0.273,
-        "p95Ms": 0.826
+        "meanMs": 0.385,
+        "medianMs": 0.282,
+        "p95Ms": 0.775
       },
       "chat": {
         "n": 56,
-        "meanMs": 4.752,
-        "medianMs": 4.356,
-        "p95Ms": 6.63
+        "meanMs": 4.618,
+        "medianMs": 4.49,
+        "p95Ms": 6.281
       },
       "retrieval": {
         "n": 30,
-        "meanMs": 0.863,
-        "medianMs": 0.832,
-        "p95Ms": 1.1
+        "meanMs": 0.825,
+        "medianMs": 0.803,
+        "p95Ms": 0.983
       }
     }
   },
@@ -488,21 +488,21 @@
       "note": "local processing time in this container (no network, no model); not the time a student waits",
       "answerClassification": {
         "n": 142,
-        "meanMs": 0.653,
-        "medianMs": 0.387,
-        "p95Ms": 1.1
+        "meanMs": 0.587,
+        "medianMs": 0.336,
+        "p95Ms": 0.913
       },
       "chat": {
         "n": 87,
-        "meanMs": 4.741,
-        "medianMs": 4.465,
-        "p95Ms": 7.099
+        "meanMs": 4.6,
+        "medianMs": 4.49,
+        "p95Ms": 6.281
       },
       "retrieval": {
         "n": 42,
-        "meanMs": 0.883,
-        "medianMs": 0.858,
-        "p95Ms": 1.15
+        "meanMs": 0.811,
+        "medianMs": 0.757,
+        "p95Ms": 0.983
       }
     }
   }

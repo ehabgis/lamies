@@ -191,8 +191,10 @@ export function lessonBook(lessonId) {
         const media = (r.locations || []).map((l) => l.media).filter(Boolean);
         return {
           resource: { id: r.id, label: r.label, kind: r.kind, color: r.color },
-          text: r.description,
-          place: r.importance,
+          // A resource with its place in `description` (V5.1.8, the map
+          // card's «أين يوجد؟») shows here as before: the use, then the place.
+          text: r.placeInDescription ? r.importance : r.description,
+          place: r.placeInDescription ? r.description : r.importance,
           photo: media.flatMap((m) => m.images || [])[0] || null,
           video: media.find((m) => m.video)?.video || null,
           mappable: Boolean(r.locations?.length),

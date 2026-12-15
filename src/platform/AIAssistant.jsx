@@ -161,7 +161,8 @@ export default function AIAssistant({
 // «اشرح لي ببساطة» without the online teacher: the card's own approved text,
 // cut into a few short sentences (nothing added).
 export function simpleLines(resource) {
-  return [resource.description, resource.importance]
+  // A resource with its place in `description` (V5.1.8): the use first, as before.
+  return (resource.placeInDescription ? [resource.importance, resource.description] : [resource.description, resource.importance])
     .filter(Boolean)
     .flatMap((t) => String(t).split(/[.؛]|،\s*(?=و?(?:من|يُ|ي|ت|في))/))
     .map((t) => t.trim().replace(/^و\s*/, ""))

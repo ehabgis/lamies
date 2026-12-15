@@ -56,7 +56,8 @@ function buildAllScenes(lessonId, content) {
     scenes.push({
       type: "info",
       title: r.label,
-      text: short([r.description, r.importance].filter(Boolean).join(" ")),
+      // A resource with its place in `description` (V5.1.8): the use first, as before.
+      text: short((r.placeInDescription ? [r.importance, r.description] : [r.description, r.importance]).filter(Boolean).join(" ")),
       resource: r,
       spotlight: { lat: l.lat, lng: l.lng, label: l.name },
       section: "intro",

@@ -18,6 +18,7 @@
 import { BLANK_SUPPORT } from "./blankSupport.mjs";
 import { acceptedAnswers, answerKey, blankMatches, isCorrect, isEmptyAnswer, normalizeText } from "./answerCheck.mjs";
 import { scrubText } from "./privacy.mjs";
+import { resourceFacts } from "./textbook-unit3.mjs";
 
 const LEVELS = ["review", "explain", "solution"];
 const TITLES = {
@@ -176,7 +177,7 @@ export function createLearningSupport({ db, ai }) {
       studentAnswer: answer === undefined || answer === "" ? "لم يُجب بعد" : typeof answer === "string" ? scrubText(answer.slice(0, 200)) : scrubText(JSON.stringify(answer).slice(0, 300)),
       wrongAttempts: wrong,
       concept: prepared?.concept || concept?.term || null,
-      approvedLesson: [prepared?.excerpt, concept && `${concept.term}: ${concept.definition}`, resource?.description, resource?.importance, q.hint, prepared?.review, prepared?.explain]
+      approvedLesson: [prepared?.excerpt, concept && `${concept.term}: ${concept.definition}`, ...(resource ? resourceFacts(resource) : []), q.hint, prepared?.review, prepared?.explain]
         .filter(Boolean)
         .map((t) => String(t).slice(0, 600)),
       alreadyShown: (Array.isArray(shown) ? shown : []).filter((t) => typeof t === "string").map((t) => t.slice(0, 400)).slice(-3),

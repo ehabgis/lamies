@@ -193,7 +193,8 @@ export default function GoldJourney({ map, resource, video, onLeave, onToolsHidd
     setPhase("focus");
     setRun((n) => n + 1);
   }
-  const info = [resource.description, resource.importance].filter(Boolean);
+  // A resource with its place in `description` (V5.1.8): the use is told first, as before.
+  const info = (resource.placeInDescription ? [resource.importance, resource.description] : [resource.description, resource.importance]).filter(Boolean);
   // The robot and its bubble: left of the marker, never above the buttons row.
   const askStyle = spot
     ? {

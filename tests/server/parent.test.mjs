@@ -85,6 +85,10 @@ test("a linked parent sees only their child's graded progress", async () => {
     assert.match(r.summary, /^أحمد يتعلّم الآن/);
     assert(r.recent.some((x) => /أجاب عن 5 أسئلة/.test(x.text)));
     assert.equal(r.period, "all");
+    // V5.1.8: points and stars as the student's own page counts them.
+    const own = (await api("/api/progress", "GET", null, ahmed)).value;
+    assert.equal(r.totals.xp, own.xp);
+    assert.equal(r.totals.stars, own.stars);
     const week = (await api("/api/parent/children?period=week", "GET", null, parent)).value.children[0];
     assert.equal(week.period, "week");
     assert.equal(week.totals.answered, 5, "today's answers are inside this week");

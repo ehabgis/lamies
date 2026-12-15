@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   CheckCircle,
@@ -17,14 +17,19 @@ import {
   ListBullets,
   Lightbulb,
   X,
+  ChartLineUp,
+  ListChecks,
+  WarningCircle,
+  ArrowClockwise,
 } from "phosphor-react";
 import { api } from "./api";
 import { useSession } from "./Session";
 import AppBar from "./AppBar";
-import { currentLesson, helpTips, pct } from "./parentTips";
+import { codeChars, currentLesson, helpTips, pct } from "./parentTips";
 import RobotGuide from "../components/Map/RobotGuide";
 import "./parent.css";
 import "./parent-dashboard.css";
+import "./parent-v2.css";
 
 const STATUS = {
   done: { label: "مكتمل", Icon: CheckCircle },
@@ -50,23 +55,26 @@ const when = (t) => {
 export default function ParentPage() {
   const { user, loading } = useSession();
   const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [childId, setChildId] = useState(null);
   const [period, setPeriod] = useState("week");
   const [adding, setAdding] = useState(false);
+  const [linked, setLinked] = useState("");
 
-  const load = (p = period) =>
-    api(`/parent/children?period=${p}`)
+  const load = (p = period) => {
+    setError(null);
+    return api(`/parent/children?period=${p}`)
       .then((d) => {
         setData(d);
         setChildId((id) => (d.children.some((c) => c.id === id) ? id : d.children[0]?.id || null));
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(e));
+  };
   useEffect(() => {
     if (user?.role === "parent") load();
   }, [user?.id]);
 
-  if (loading) return <Shell />;
+  if (loading) return <Shell><Waiting /></Shell>;
   // «متابعة ولي الأمر» always opens the portal; signing in as a parent here
   // replaces a student's session on a shared device.
   if (!user || user.role !== "parent")
@@ -79,27 +87,26 @@ export default function ParentPage() {
   if (error)
     return (
       <Shell>
-        <p className="pr-empty" role="alert">
-          تعذر تحميل التقدم. {error}
-        </p>
+        <div className="pv-state" role="alert">
+          <WarningCircle size={40} weight="duotone" aria-hidden="true" />
+          <h1>{offline(error) ? "لا يوجد اتصال الآن" : "تعذر تحميل متابعة أبنائي"}</h1>
+          <p>{offline(error) ? NO_CONNECTION : error.message}</p>
+          <button type="button" className="pv-primary" onClick={() => load()}>
+            <ArrowClockwise size={20} aria-hidden="true" /> إعادة المحاولة
+          </button>
+        </div>
       </Shell>
     );
-  if (!data)
-    return (
-      <Shell>
-        <p className="pr-empty" role="status">
-          نجمع تقدم طفلك…
-        </p>
-      </Shell>
-    );
+  if (!data) return <Shell><Waiting /></Shell>;
   if (!data.children.length || adding)
     return (
       <Shell>
         <AddChild
           canGoBack={data.children.length > 0}
           onBack={() => setAdding(false)}
-          onLinked={() => {
+          onLinked={(name) => {
             setAdding(false);
+            setLinked(name || "ابنك");
             load();
           }}
         />
@@ -108,7 +115,26 @@ export default function ParentPage() {
   const child = data.children.find((c) => c.id === childId) || data.children[0];
   return (
     <Shell>
+      {linked && (
+        <p className="pv-success" role="status">
+          <CheckCircle size={24} weight="fill" aria-hidden="true" />
+          <span>تم ربط حساب {linked}. يظهر تقدمه هنا كلما تعلّم على المنصة.</span>
+          <button type="button" aria-label="إخفاء الرسالة" onClick={() => setLinked("")}>
+            <X size={18} />
+          </button>
+        </p>
+      )}
+      <ChildrenOverview
+        all={data.children}
+        selected={child.id}
+        onOpen={(id) => {
+          setChildId(id);
+          requestAnimationFrame(() => document.getElementById("pd-report")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        }}
+        onAdd={() => setAdding(true)}
+      />
       <Dashboard
+        key={child.id}
         child={child}
         all={data.children}
         onChild={setChildId}
@@ -123,12 +149,73 @@ export default function ParentPage() {
   );
 }
 
+// Loading: the page's shape, quietly, until the data is here.
+function Waiting() {
+  return (
+    <div className="pv-wait" role="status" aria-live="polite">
+      <CircleNotch size={28} className="pv-spin" aria-hidden="true" />
+      <span>جارٍ تحميل متابعة أبنائي…</span>
+    </div>
+  );
+}
+
 function Shell({ children }) {
   return (
     <div className="pr-page pd-page" dir="rtl">
       <AppBar title="متابعة أبنائي" home />
       <main className="pr-main">{children}</main>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- shared parts
+// V5.1.8 parent redesign: the intro (why follow your child) beside the task
+// (sign in, sign up, or link a child). The benefits are stops on a map route
+// that ends at the platform's robot, as on the lesson maps.
+function ParentIntro() {
+  return (
+    <>
+      <header className="pv-head">
+        <h2 id="pv-intro-title">كن شريكًا في رحلة تعلم أبنائك</h2>
+        <p>تابع إنجازاتهم وتقدمهم الدراسي خطوة بخطوة.</p>
+      </header>
+      <ul className="pv-benefits" aria-labelledby="pv-intro-title">
+        <li>
+          <span className="pv-stop tone-blue" aria-hidden="true">
+            <ChartLineUp size={22} weight="bold" />
+          </span>
+          متابعة المستوى الدراسي
+        </li>
+        <li>
+          <span className="pv-stop tone-amber" aria-hidden="true">
+            <Trophy size={22} weight="fill" />
+          </span>
+          الاطلاع على الإنجازات
+        </li>
+        <li>
+          <span className="pv-stop tone-green" aria-hidden="true">
+            <ListChecks size={22} weight="bold" />
+          </span>
+          متابعة الأنشطة والاختبارات
+        </li>
+      </ul>
+      <div className="pv-robot" aria-hidden="true">
+        <RobotGuide />
+      </div>
+    </>
+  );
+}
+
+// A failed request with no answer from the server is a lost connection.
+const offline = (err) => !err?.status;
+const NO_CONNECTION = "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.";
+
+function Alert({ children, id }) {
+  return (
+    <p id={id} className="pv-alert" role="alert">
+      <WarningCircle size={22} weight="fill" aria-hidden="true" />
+      <span>{children}</span>
+    </p>
   );
 }
 
@@ -139,117 +226,236 @@ function Portal({ other }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [field, setField] = useState({});
+  const register = mode === "register";
+  // Checks beside each field (the server checks again on submit).
+  const check = (name, value) => {
+    const v = String(value || "").trim();
+    if (name === "name") return v.length >= 2 ? "" : "اكتب اسمك (حرفان على الأقل).";
+    if (name === "email")
+      return !v ? "اكتب البريد الإلكتروني." : register && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "اكتب بريدًا إلكترونيًا صحيحًا، مثل name@example.com." : "";
+    if (name === "password") return !value ? "اكتب كلمة المرور." : register && value.length < 10 ? "كلمة المرور قصيرة: 10 أحرف على الأقل." : "";
+    return "";
+  };
+  const blur = (e) => setField((f) => ({ ...f, [e.target.name]: check(e.target.name, e.target.value) }));
+  const switchTo = (m) => {
+    setMode(m);
+    setError("");
+    setField({});
+  };
   async function submit(e) {
     e.preventDefault();
+    if (busy) return;
     const f = new FormData(e.currentTarget);
+    const names = register ? ["name", "email", "password"] : ["email", "password"];
+    const found = Object.fromEntries(names.map((n) => [n, check(n, f.get(n))]));
+    setField(found);
+    const firstBad = names.find((n) => found[n]);
+    if (firstBad) {
+      e.currentTarget.elements[firstBad]?.focus();
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       const email = String(f.get("email") || "").trim();
       const r = await api(`/auth/${mode}`, {
         method: "POST",
-        body:
-          mode === "login"
-            ? { email, username: email, password: f.get("password") }
-            : { name: f.get("name"), email, password: f.get("password"), role: "parent" },
+        body: register
+          ? { name: f.get("name"), email, password: f.get("password"), role: "parent" }
+          : { email, username: email, password: f.get("password") },
       });
       setUser(r.user);
     } catch (err) {
-      setError(err.message);
+      setError(offline(err) ? NO_CONNECTION : err.message);
     } finally {
       setBusy(false);
     }
   }
+  const hint = (name) =>
+    field[name] ? (
+      <small id={`pv-${name}-msg`} className="pv-field-msg is-bad">
+        {field[name]}
+      </small>
+    ) : null;
   return (
-    <section className="pr-portal">
-      <span className="pr-peek-robot" aria-hidden="true">
-        <RobotGuide />
-      </span>
-      <div className="pr-sheet">
-        <span className="pr-sheet-icon" aria-hidden="true">
-          <Users size={44} />
-        </span>
-        <h1>بوابة ولي الأمر</h1>
-        <p>{mode === "login" ? "سجّل الدخول لمتابعة تقدم طفلك" : "أنشئ حسابًا لمتابعة تقدم طفلك"}</p>
+    <section className="pv-split" aria-labelledby="pv-form-title">
+      <ParentIntro />
+      <div className="pv-form">
+        <h1 id="pv-form-title">{register ? "إنشاء حساب ولي أمر" : "دخول ولي الأمر"}</h1>
+        <p className="pv-lead">{register ? "حساب واحد تتابع منه كل أبنائك." : "سجّل الدخول لمتابعة تقدم أبنائك."}</p>
         {other && (
-          <p className="pr-other" role="note">
+          <p className="pv-note" role="note">
             هذا الجهاز مسجّل الآن باسم «{other.name || other.username}». دخول ولي الأمر هنا يُنهي تلك الجلسة.
           </p>
         )}
-        <div className="pr-seg" role="tablist" aria-label="الدخول أو إنشاء حساب">
-          <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => (setMode("login"), setError(""))}>
+        <div className="pv-seg" role="tablist" aria-label="الدخول أو إنشاء حساب">
+          <button type="button" role="tab" aria-selected={!register} onClick={() => switchTo("login")}>
             تسجيل الدخول
           </button>
-          <button type="button" role="tab" aria-selected={mode === "register"} onClick={() => (setMode("register"), setError(""))}>
+          <button type="button" role="tab" aria-selected={register} onClick={() => switchTo("register")}>
             إنشاء حساب
           </button>
         </div>
-        <form onSubmit={submit} className="pr-form" aria-busy={busy}>
-          {mode === "register" && (
-            <label>
-              اسم ولي الأمر
-              <input name="name" required minLength={2} maxLength={60} autoComplete="name" />
+        <form onSubmit={submit} className="pv-fields" aria-busy={busy} noValidate>
+          {register && (
+            <label className="pv-field">
+              <span>اسم ولي الأمر</span>
+              <input name="name" maxLength={60} autoComplete="name" onBlur={blur} aria-invalid={!!field.name} aria-describedby={field.name ? "pv-name-msg" : undefined} />
+              {hint("name")}
             </label>
           )}
-          <label>
-            البريد الإلكتروني
-            <input name="email" type={mode === "register" ? "email" : "text"} required dir="ltr" autoComplete="email" placeholder="example@email.com" />
+          <label className="pv-field">
+            <span>البريد الإلكتروني</span>
+            <input
+              name="email"
+              type={register ? "email" : "text"}
+              inputMode="email"
+              dir="ltr"
+              autoComplete={register ? "email" : "username"}
+              placeholder="name@example.com"
+              onBlur={blur}
+              aria-invalid={!!field.email}
+              aria-describedby={field.email ? "pv-email-msg" : undefined}
+            />
+            {hint("email")}
           </label>
-          <label>
-            كلمة المرور
-            <span className="pr-pass">
+          <label className="pv-field">
+            <span>كلمة المرور</span>
+            <span className="pv-pass">
               <input
                 name="password"
                 type={show ? "text" : "password"}
-                required
-                minLength={mode === "register" ? 10 : 1}
                 maxLength={128}
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                autoComplete={register ? "new-password" : "current-password"}
                 dir="ltr"
+                onBlur={blur}
+                aria-invalid={!!field.password}
+                aria-describedby={[register ? "pv-pass-rule" : "", field.password ? "pv-password-msg" : ""].join(" ").trim() || undefined}
               />
-              <button type="button" aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} onClick={() => setShow(!show)}>
+              <button type="button" aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={show} onClick={() => setShow(!show)}>
                 {show ? <EyeSlash size={22} /> : <Eye size={22} />}
               </button>
             </span>
-            {mode === "register" && <small>10 أحرف على الأقل</small>}
+            {register && !field.password && (
+              <small id="pv-pass-rule" className="pv-field-msg">
+                10 أحرف على الأقل. استخدم كلمة لا تستخدمها في مواقع أخرى.
+              </small>
+            )}
+            {hint("password")}
           </label>
-          {error && (
-            <p className="pr-error" role="alert">
-              {error}
-            </p>
-          )}
-          <button className="pr-dark-btn" disabled={busy}>
-            {busy ? "لحظة…" : mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}
+          {error && <Alert>{error}</Alert>}
+          <button className="pv-primary" disabled={busy}>
+            {busy ? "لحظة…" : register ? "إنشاء الحساب" : "تسجيل الدخول"}
           </button>
         </form>
-        <p className="pr-switch">
-          <span>{mode === "login" ? "ليس لديك حساب؟" : "لديك حساب بالفعل؟"}</span>
-          <button type="button" onClick={() => (setMode(mode === "login" ? "register" : "login"), setError(""))}>
-            {mode === "login" ? "إنشاء حساب" : "تسجيل الدخول"}
+        {register && (
+          <p className="pv-next">
+            <LinkSimple size={20} aria-hidden="true" />
+            <span>بعد إنشاء الحساب تضيف ابنك برمز الربط الذي يظهر في حسابه.</span>
+          </p>
+        )}
+        <p className="pv-switch">
+          <span>{register ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟"}</span>
+          <button type="button" onClick={() => switchTo(register ? "login" : "register")}>
+            {register ? "تسجيل الدخول" : "إنشاء حساب"}
           </button>
         </p>
       </div>
-      <ul className="pr-features" aria-label="ما الذي تتابعه">
-        <li>
-          <i className="tone-blue">
-            <BookOpen size={30} />
-          </i>
-          تقدم الدروس
-        </li>
-        <li>
-          <i className="tone-green">
-            <ChartBar size={30} weight="fill" />
-          </i>
-          نتائج الأنشطة
-        </li>
-        <li>
-          <i className="tone-amber">
-            <Trophy size={30} weight="fill" />
-          </i>
-          الإنجازات
-        </li>
-      </ul>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------- link code
+// The code from the student's account: six letters and digits (server
+// progressLog.mjs). Arabic-Indic digits are read as digits; the server checks
+// the code, its expiry and its single use.
+const CODE_LENGTH = 6;
+function CodeBoxes({ value, onChange, disabled, invalid, describedBy }) {
+  const boxes = useRef([]);
+  const chars = Array.from({ length: CODE_LENGTH }, (_, i) => value[i] || "");
+  const focus = (i) => boxes.current[Math.max(0, Math.min(CODE_LENGTH - 1, i))]?.focus();
+  const put = (at, text) => {
+    const add = codeChars(text);
+    if (!add) return;
+    const next = [...chars];
+    let i = at;
+    for (const c of add) {
+      if (i >= CODE_LENGTH) break;
+      next[i++] = c;
+    }
+    onChange(next.join("").slice(0, CODE_LENGTH));
+    focus(i >= CODE_LENGTH ? CODE_LENGTH - 1 : i);
+  };
+  const keyDown = (i, e) => {
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      const next = [...chars];
+      if (next[i]) next[i] = "";
+      else if (i > 0) {
+        next[i - 1] = "";
+        focus(i - 1);
+      }
+      onChange(next.join(""));
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      focus(i - 1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      focus(i + 1);
+    }
+  };
+  return (
+    // The code reads left to right, as the student's account shows it.
+    <div className="pv-code" dir="ltr" role="group" aria-labelledby="pv-code-label" aria-describedby={describedBy}>
+      {chars.map((c, i) => (
+        <input
+          key={i}
+          ref={(el) => (boxes.current[i] = el)}
+          value={c}
+          data-filled={c ? "" : undefined}
+          disabled={disabled}
+          inputMode="text"
+          autoCapitalize="characters"
+          autoCorrect="off"
+          autoComplete={i === 0 ? "one-time-code" : "off"}
+          spellCheck={false}
+          aria-label={`الخانة ${i + 1} من ${CODE_LENGTH}`}
+          aria-invalid={invalid || undefined}
+          onChange={(e) => {
+            const typed = e.target.value.replace(c, "") || e.target.value;
+            if (!codeChars(typed)) return;
+            put(i, typed);
+          }}
+          onKeyDown={(e) => keyDown(i, e)}
+          onPaste={(e) => {
+            e.preventDefault();
+            const text = codeChars(e.clipboardData.getData("text"));
+            put(text.length >= CODE_LENGTH ? 0 : i, text);
+          }}
+          onFocus={(e) => e.target.select()}
+        />
+      ))}
+    </div>
+  );
+}
+
+function LinkSteps() {
+  return (
+    <ol className="pv-steps" aria-label="خطوات ربط حساب ابنك">
+      <li>
+        <b aria-hidden="true">1</b>
+        <span>افتح حساب الطالب.</span>
+      </li>
+      <li>
+        <b aria-hidden="true">2</b>
+        <span>اضغط على زر «ربط ولي الأمر» أعلى الشاشة.</span>
+      </li>
+      <li>
+        <b aria-hidden="true">3</b>
+        <span>أدخل رمز الربط هنا.</span>
+      </li>
+    </ol>
   );
 }
 
@@ -257,88 +463,197 @@ function Portal({ other }) {
 function AddChild({ canGoBack, onBack, onLinked }) {
   const [code, setCode] = useState("");
   const [child, setChild] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState("idle"); // idle | checking | found | linking
   const [error, setError] = useState("");
-  async function run(path, then) {
-    if (!code.trim()) return setError("اكتب رمز الربط أولًا");
-    setBusy(true);
+  const tried = useRef("");
+  // One request at a time, even for quick repeated taps (state updates later).
+  const inFlight = useRef(false);
+  const busy = state === "checking" || state === "linking";
+  async function run(path, next) {
     setError("");
     try {
-      then(await api(path, { method: "POST", body: { code } }));
+      return await api(path, { method: "POST", body: { code } });
     } catch (err) {
-      setError(err.message);
+      setError(offline(err) ? NO_CONNECTION : `${err.message} الرمز يُستخدم مرة واحدة فقط.`);
+      setState(next);
+      return null;
     } finally {
-      setBusy(false);
+      inFlight.current = false;
     }
   }
+  async function preview() {
+    if (busy || inFlight.current) return;
+    if (code.length < CODE_LENGTH) return setError("أدخل الخانات الست من رمز الربط.");
+    tried.current = code;
+    inFlight.current = true;
+    setState("checking");
+    const r = await run("/parent/link/preview", "idle");
+    if (r) {
+      setChild(r.child);
+      setState("found");
+    }
+  }
+  async function confirm() {
+    if (busy || inFlight.current) return;
+    inFlight.current = true;
+    setState("linking");
+    const r = await run("/parent/link", "found");
+    if (r) onLinked(child?.name || "");
+  }
+  // The six boxes filled: checked once, without a button.
+  useEffect(() => {
+    if (code.length === CODE_LENGTH && state === "idle" && tried.current !== code) preview();
+  }, [code, state]);
   return (
-    <section className="pr-portal">
-      <span className="pr-peek-robot" aria-hidden="true">
-        <RobotGuide />
-      </span>
-      <div className="pr-sheet pr-add">
-        <span className="pr-sheet-icon" aria-hidden="true">
-          <LinkSimple size={42} />
-        </span>
-        <h1>إضافة ابني</h1>
-        <p>اربط حساب طفلك لبدء متابعة تقدمه</p>
-        <div className="pr-howto">
-          <b>من حساب الطالب:</b>
-          <span>اضغط على زر «ربط ولي الأمر» أعلى الشاشة لعرض رمز الربط، ثم أدخل الرمز هنا.</span>
-        </div>
-        <label className="pr-form">
-          رمز ربط الطالب
-          <input
-            className="pr-code"
+    <section className="pv-split" aria-labelledby="pv-form-title">
+      <ParentIntro />
+      <div className="pv-form">
+        <h1 id="pv-form-title">إضافة ابني</h1>
+        <p className="pv-lead">اربط حساب ابنك لتتابع تقدمه من حسابك.</p>
+        <LinkSteps />
+        <div className="pv-code-field">
+          <span id="pv-code-label" className="pv-label">
+            رمز الربط
+          </span>
+          <CodeBoxes
             value={code}
-            onChange={(e) => {
-              setCode(e.target.value.toUpperCase());
+            disabled={state === "linking"}
+            invalid={!!error}
+            describedBy={error ? "pv-code-error" : "pv-code-hint"}
+            onChange={(v) => {
+              setCode(v);
+              if (state === "found") setState("idle");
               setChild(null);
               setError("");
             }}
-            maxLength={8}
-            dir="ltr"
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={!!error}
-            aria-describedby={error ? "pr-code-error" : undefined}
           />
-        </label>
-        {!child && (
-          <button type="button" className="pr-outline-btn" disabled={busy} onClick={() => run("/parent/link/preview", (r) => setChild(r.child))}>
-            {busy ? "لحظة…" : "التحقق من الرمز"}
-          </button>
-        )}
-        {error && (
-          <p id="pr-code-error" className="pr-error" role="alert">
-            {error}
-          </p>
-        )}
+          <small id="pv-code-hint" className="pv-field-msg">
+            6 حروف وأرقام بالإنجليزية كما تظهر في حساب ابنك. يمكنك لصق الرمز كاملًا.
+          </small>
+        </div>
+        <p className="pv-status" role="status" aria-live="polite">
+          {state === "checking" && (
+            <>
+              <CircleNotch size={20} className="pv-spin" aria-hidden="true" /> جارٍ التحقق من الرمز…
+            </>
+          )}
+          {state === "linking" && (
+            <>
+              <CircleNotch size={20} className="pv-spin" aria-hidden="true" /> جارٍ ربط الحساب…
+            </>
+          )}
+        </p>
+        {error && <Alert id="pv-code-error">{error}</Alert>}
         {child && (
-          <>
-            <div className="pr-found" role="status">
-              <span className="pr-avatar" aria-hidden="true">
-                {child.name.trim()[0]}
-              </span>
-              <span>
-                <b>{child.name}</b>
-                <span>{child.grade}</span>
-                <small>تأكد من اسم الطالب قبل تأكيد الربط</small>
-              </span>
-            </div>
-            <button type="button" className="pr-dark-btn" disabled={busy} onClick={() => run("/parent/link", onLinked)}>
-              {busy ? "لحظة…" : "تأكيد الربط"}
-            </button>
-          </>
+          <div className="pv-found">
+            <span className="pv-avatar" aria-hidden="true">
+              {[...child.name.trim()][0]}
+            </span>
+            <span>
+              <b>{child.name}</b>
+              <span>{child.grade}</span>
+              <small>تأكد من اسم ابنك قبل تأكيد الربط.</small>
+            </span>
+          </div>
         )}
-        {canGoBack && (
-          <button type="button" className="pr-text-btn" onClick={onBack}>
-            العودة إلى حسابي
+        {child ? (
+          <button type="button" className="pv-primary" disabled={busy} onClick={confirm}>
+            {state === "linking" ? "جارٍ الربط…" : "تأكيد الربط"}
+          </button>
+        ) : (
+          <button type="button" className="pv-primary" disabled={busy || code.length < CODE_LENGTH} onClick={() => ((tried.current = ""), preview())}>
+            {state === "checking" ? "جارٍ التحقق…" : "التحقق من الرمز"}
           </button>
         )}
-        <small className="pr-once">الربط يتم مرة واحدة فقط</small>
+        <p className="pv-once">
+          <Info size={18} aria-hidden="true" /> الرمز صالح لمدة 7 أيام ويُستخدم مرة واحدة فقط.
+        </p>
+        {canGoBack && (
+          <button type="button" className="pv-text-btn" onClick={onBack}>
+            العودة إلى متابعة أبنائي
+          </button>
+        )}
       </div>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------- overview
+// One card per linked child, from the same report as the details below.
+function ChildrenOverview({ all, selected, onOpen, onAdd }) {
+  return (
+    <section className="pv-kids" aria-labelledby="pv-kids-title">
+      <h1 id="pv-kids-title">متابعة أبنائي</h1>
+      <ul>
+        {all.map((c) => {
+          const overall = Math.round(c.lessons.reduce((n, l) => n + l.percent, 0) / c.lessons.length);
+          const earned = c.certificates.filter((x) => x.earned).length;
+          return (
+            <li key={c.id} className={c.id === selected ? "is-open" : ""}>
+              <div className="pv-kid-top">
+                <span className="pv-avatar" aria-hidden="true">
+                  {[...c.name.trim()][0]}
+                </span>
+                <span className="pv-kid-name">
+                  <b>{c.name}</b>
+                  <small>{c.grade}</small>
+                </span>
+                <MiniRing value={overall} />
+              </div>
+              <dl className="pv-kid-stats">
+                <div>
+                  <dt>الدروس</dt>
+                  <dd>
+                    {c.totals.lessons.done} من {c.totals.lessons.total}
+                  </dd>
+                </div>
+                <div>
+                  <dt>النقاط</dt>
+                  <dd>{c.totals.xp ?? 0}</dd>
+                </div>
+                <div>
+                  <dt>النجوم</dt>
+                  <dd>{c.totals.stars ?? 0}</dd>
+                </div>
+                <div>
+                  <dt>الشهادات</dt>
+                  <dd>
+                    {earned} من {c.certificates.length}
+                  </dd>
+                </div>
+              </dl>
+              <p className="pv-kid-last">
+                <Clock size={18} aria-hidden="true" /> آخر نشاط: {when(c.lastActive)}
+              </p>
+              <button type="button" className="pv-secondary" aria-pressed={c.id === selected} onClick={() => onOpen(c.id)}>
+                <ListBullets size={20} aria-hidden="true" /> عرض التقرير التفصيلي
+              </button>
+            </li>
+          );
+        })}
+        <li className="pv-kid-add">
+          <button type="button" onClick={onAdd}>
+            <UserPlus size={30} aria-hidden="true" />
+            <b>إضافة ابن آخر</b>
+            <small>برمز الربط من حسابه</small>
+          </button>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function MiniRing({ value }) {
+  const r = 22;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="pv-ring" role="img" aria-label={`التقدم الكلي ${value}%`}>
+      <svg viewBox="0 0 54 54" aria-hidden="true">
+        <circle cx="27" cy="27" r={r} className="pv-ring-track" />
+        <circle cx="27" cy="27" r={r} className="pv-ring-fill" strokeDasharray={`${(c * value) / 100} ${c}`} transform="rotate(-90 27 27)" />
+      </svg>
+      <b>{value}%</b>
+    </span>
   );
 }
 
@@ -364,10 +679,10 @@ function Dashboard({ child, all, onChild, period, onPeriod, onAdd }) {
   const reviewLesson = child.lessons.find((l) => l.review && l.wrong.length);
   const answeredAny = child.lessons.some((l) => l.questions.answered);
   return (
-    <section className="pd" aria-labelledby="pd-title">
-      <h1 id="pd-title" className="sr-only">
-        متابعة أبنائي: {child.name}
-      </h1>
+    <section className="pd" id="pd-report" aria-labelledby="pd-title" tabIndex={-1}>
+      <h2 id="pd-title" className="sr-only">
+        التقرير التفصيلي: {child.name}
+      </h2>
 
       {/* ------------------------------------------------ the child's card */}
       <div className="pd-card pd-child">
@@ -391,24 +706,7 @@ function Dashboard({ child, all, onChild, period, onPeriod, onAdd }) {
           </dl>
         </div>
         <div className="pd-child-tools">
-          {all.length > 1 && (
-            <div className="pd-switch" role="group" aria-label="اختر الابن">
-              {all.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={c.id === child.id}
-                  onClick={() => {
-                    onChild(c.id);
-                    setOpen(null);
-                    setMistakes(false);
-                  }}
-                >
-                  {first(c.name)}
-                </button>
-              ))}
-            </div>
-          )}
+          {/* The children's cards above choose the child (V5.1.8). */}
           <div className="pd-child-actions">
             <label className="pd-period">
               <CalendarBlank size={20} aria-hidden="true" />
@@ -421,9 +719,6 @@ function Dashboard({ child, all, onChild, period, onPeriod, onAdd }) {
                 ))}
               </select>
             </label>
-            <button type="button" className="pd-link-btn" onClick={onAdd}>
-              <UserPlus size={20} aria-hidden="true" /> إضافة ابن
-            </button>
           </div>
         </div>
       </div>

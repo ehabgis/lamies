@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { helpTips, currentLesson, pct } from "../../src/platform/parentTips.js";
+import { helpTips, currentLesson, pct, codeChars } from "../../src/platform/parentTips.js";
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 3, 12);
@@ -79,4 +79,11 @@ test("current lesson and percentages read the report as it is", () => {
   assert.equal(currentLesson(child([lesson("a")])), null);
   assert.equal(pct(3, 4), 75);
   assert.equal(pct(0, 0), 0);
+});
+
+test("V5.1.8: the link code is read as the server reads it (Arabic-Indic digits, any case)", () => {
+  assert.equal(codeChars("ab٢٣c۴"), "AB23C4");
+  assert.equal(codeChars(" k7-m2 9q "), "K7M29Q");
+  assert.equal(codeChars("أبت"), "", "Arabic letters are not part of a code");
+  assert.equal(codeChars(""), "");
 });
